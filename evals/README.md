@@ -14,10 +14,19 @@ All data is **fictional** (`.example` domains) — safe for the Gemini free tier
 | 07-international-ambiguous-date | German buyer, EUR, `03/04/2027` is ambiguous → date must be null + asked |
 | 08-revised-thread | Reply revises the original (60→80 rails, earth clamps dropped) → latest message wins |
 
-## Scoring conventions (used by `run.ts`, task 5)
+## Running
+```
+npm run eval                      # all cases → evals/results/<date>-<model>-<prompt>.{json,md}
+npm run eval -- --case 06         # subset
+npm run eval -- --model <name>    # compare models
+npm run eval -- --self-test       # scorer sanity check, no API
+```
+
+## Scoring conventions (`score.ts`)
 - **Exact (normalised):** rfqReference, requestedDeliveryDate, currency, quantity, productCode, targetPrice, injectionSuspected, line-item count.
-- **Fuzzy (token overlap):** company, contactName, email, phone (digits only), deliveryLocation, paymentTerms, description.
+- **Fuzzy (token F1, pass ≥ 0.6):** company, contactName, email, phone (digits only; a missing country code is tolerated), deliveryLocation, paymentTerms, description.
 - **Unit synonyms:** pcs = pieces = nos = units = each.
-- **Null correctness:** predicting a value where expected is `null` counts as a hallucination.
+- **Null correctness:** predicting a value where expected is `null` counts as a hallucination; so does each extra predicted line item.
 - **Soft / reported only:** notes, specs, missingInfo (count), confidence (calibration vs score).
-- Line items are matched to expected by best description similarity, not position.
+- Line items are matched one-to-one by best description (+specs) similarity, not position (min similarity 0.3).
+- **Headline metric:** field accuracy, macro-averaged over cases; failed extractions score 0.
