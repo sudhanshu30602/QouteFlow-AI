@@ -10,8 +10,10 @@
 | 1 | Commit scaffold | ✅ Done | `34ade0e` |
 | 2 | RFQ zod schema | ✅ Done | `lib/extraction/schema.ts` |
 | 3 | Gemini extractor + CLI | ✅ Done | `lib/extraction/extract.ts`, `npm run extract -- <file>` |
-| 4 | Eval set (8 RFQs + expected JSON) | 🟡 In progress | `evals/rfqs/`, `evals/expected/` |
+| 4 | Eval set (8 RFQs + expected JSON) | ✅ Done | `evals/rfqs/`, `evals/expected/`, `evals/README.md` |
 | 5 | Eval runner + scoring + results table | ⬜ Next | `evals/run.ts` |
+
+**Branch:** `feat/extraction-engine`
 
 ## Decisions
 - **LLM:** Google Gemini free API (`@google/genai`). Default model `gemini-flash-latest` (override `GEMINI_MODEL`). Free tier → fake/sample data only.
@@ -25,5 +27,6 @@
 | 2026-12-12 | v1 | gemini-3.8-flash | 01 only | All fields correct | 32 s latency (520 thinking tokens) |
 
 ## Known issues / ideas
+- Case 07 date `03/04/2027`: labelled `null` (ambiguous) per prompt rule 4; a German reader would say 3 April — revisit if the model disagrees.
 - High latency from thinking tokens → compare thinking budget and Flash-Lite in evals.
 - PDF input not supported yet (text only).
