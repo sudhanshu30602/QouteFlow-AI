@@ -9,6 +9,7 @@
  *   npm run eval -- --thinking medium    # default | minimal | low | medium | high
  *   npm run eval -- --delay 6000         # ms between calls (free-tier rate limit)
  *   npm run eval -- --no-save            # print only, don't write evals/results/
+ *   npm run eval -- --set holdout        # dev (default) | holdout — never tune prompts on holdout
  *   npm run eval -- --self-test          # score expected vs itself (no API)
  *
  * Writes evals/results/<date>-<model>-think<level>-<prompt>.{json,md}.
@@ -23,8 +24,12 @@ import { scoreCase, type CaseScore } from "./score";
 loadEnvConfig(process.cwd(), true, { info: () => {}, error: console.error });
 
 const ROOT = path.join(process.cwd(), "evals");
-const RFQ_DIR = path.join(ROOT, "rfqs");
-const EXPECTED_DIR = path.join(ROOT, "expected");
+/** dev = cases used while writing prompts; holdout = unseen cases, report-only. */
+const SETS = {
+  dev: ROOT,
+  holdout: path.join(ROOT, "holdout"),
+} as const;
+type EvalSet = keyof typeof SETS;
 const RESULTS_DIR = path.join(ROOT, "results");
 
 interface CaseResult {
@@ -48,7 +53,9 @@ interface CaseResult {
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function loadCases(filter?: string) {
+async function loadCases(set: EvalSet, filter?: string) {
+  const RFQ_DIR = path.join(SETS[set], "rfqs");
+  const EXPECTED_DIR = path.join(SETS[set], "expected");
   const files = (await readdir(RFQ_DIR))
     .filter((f) => f.endsWith(".txt"))
     .sort();
@@ -125,6 +132,7 @@ function renderMarkdown(
     thinking: string | null;
     modelVersion: string | null;
     promptVersion: string;
+    set: string;
   },
   s: Summary,
   results: CaseResult[],
@@ -132,7 +140,7 @@ function renderMarkdown(
   const L: string[] = [];
   L.push(`# Eval run — ${header.date}`, "");
   L.push(
-    `**Model:** \`${header.model}\`${header.modelVersion ? ` (\`${header.modelVersion}\`)` : ""} · **Thinking:** ${header.thinking ?? "default"} · **Prompt:** ${header.promptVersion} · **Cases:** ${s.cases} (${s.failed} failed)`,
+    `**Model:** \`${header.model}\`${header.modelVersion ? ` (\`${header.modelVersion}\`)` : ""} · **Thinking:** ${header.thinking ?? "default"} · **Prompt:** ${header.promptVersion} · **Set:** ${header.set} · **Cases:** ${s.cases} (${s.failed} failed)`,
     "",
   );
   L.push("| Metric | Value |", "|---|---|");
@@ -234,7 +242,7 @@ function printConsole(s: Summary, results: CaseResult[]) {
 
 /** Scorer sanity check: identity must be 100%, a mutated copy must lose points. */
 async function selfTest() {
-  const cases = await loadCases();
+  const cases = [...(await loadCases("dev")), ...(await loadCases("holdout"))];
   let ok = true;
   for (const c of cases) {
     const id = scoreCase(c.expected, c.expected);
@@ -267,6 +275,7 @@ async function main() {
       delay: { type: "string", default: "4000" },
       "no-save": { type: "boolean", default: false },
       "self-test": { type: "boolean", default: false },
+      set: { type: "string", default: "dev" },
     },
   });
 
@@ -295,7 +304,10 @@ async function main() {
     );
   }
   const delay = Number(values.delay);
-  const cases = await loadCases(values.case);
+  const set = values.set as EvalSet;
+  if (!(set in SETS))
+    throw new Error(`--set must be one of ${Object.keys(SETS).join(", ")}`);
+  const cases = await loadCases(set, values.case);
   if (!cases.length) throw new Error(`No cases match "${values.case}"`);
 
   console.error(
@@ -351,7 +363,7 @@ async function main() {
 
   if (values["no-save"]) return;
   const date = new Date().toISOString().slice(0, 10);
-  const slug = `${date}-${model.replace(/[^a-z0-9.-]+/gi, "_")}-think${thinking}-${promptVersion}${values.case ? `-case${values.case}` : ""}${values.label ? `-${values.label.replace(/[^a-z0-9-]+/gi, "_")}` : ""}`;
+  const slug = `${date}-${model.replace(/[^a-z0-9.-]+/gi, "_")}-think${thinking}-${promptVersion}${set === "dev" ? "" : `-${set}`}${values.case ? `-case${values.case}` : ""}${values.label ? `-${values.label.replace(/[^a-z0-9-]+/gi, "_")}` : ""}`;
   await mkdir(RESULTS_DIR, { recursive: true });
   const header = {
     date,
@@ -359,6 +371,7 @@ async function main() {
     thinking,
     modelVersion,
     promptVersion,
+    set,
   };
   await writeFile(
     path.join(RESULTS_DIR, `${slug}.json`),

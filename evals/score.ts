@@ -88,18 +88,61 @@ export function tokenF1(a: string, b: string): number {
 }
 
 const UNIT_SYNONYMS: Record<string, string> = {
-  pc: "pcs", pcs: "pcs", piece: "pcs", pieces: "pcs", no: "pcs", nos: "pcs",
-  number: "pcs", numbers: "pcs", unit: "pcs", units: "pcs", each: "pcs", ea: "pcs",
-  m: "m", mtr: "m", mtrs: "m", meter: "m", meters: "m", metre: "m", metres: "m",
-  kg: "kg", kgs: "kg", kilogram: "kg", kilograms: "kg", kilo: "kg", kilos: "kg",
-  pair: "pair", pairs: "pair", prs: "pair",
+  pc: "pcs",
+  pcs: "pcs",
+  piece: "pcs",
+  pieces: "pcs",
+  no: "pcs",
+  nos: "pcs",
+  number: "pcs",
+  numbers: "pcs",
+  unit: "pcs",
+  units: "pcs",
+  each: "pcs",
+  ea: "pcs",
+  m: "m",
+  mtr: "m",
+  mtrs: "m",
+  meter: "m",
+  meters: "m",
+  metre: "m",
+  metres: "m",
+  kg: "kg",
+  kgs: "kg",
+  kilogram: "kg",
+  kilograms: "kg",
+  kilo: "kg",
+  kilos: "kg",
+  pair: "pair",
+  pairs: "pair",
+  prs: "pair",
+  t: "t",
+  mt: "t",
+  ton: "t",
+  tons: "t",
+  tonne: "t",
+  tonnes: "t",
+  l: "l",
+  ltr: "l",
+  ltrs: "l",
+  litre: "l",
+  litres: "l",
+  liter: "l",
+  liters: "l",
+  m2: "m2",
+  "m²": "m2",
+  sqm: "m2",
+  "sq m": "m2",
+  "sq mtr": "m2",
+  "square metres": "m2",
+  "square meters": "m2",
 };
 
 export function normUnit(u: string): string {
   const s = u.toLowerCase().replace(/\./g, "").trim();
   if (UNIT_SYNONYMS[s]) return UNIT_SYNONYMS[s];
-  // Plurals: boxes -> box, bottles -> bottle, rolls -> roll.
-  if (/(x|s|ch|sh)es$/.test(s)) return s.slice(0, -2);
+  // Plurals: boxes -> box, glasses -> glass, cases -> case, bottles -> bottle.
+  if (/(x|ss|ch|sh)es$/.test(s)) return s.slice(0, -2);
   if (s.endsWith("s") && s.length > 2) return s.slice(0, -1);
   return s;
 }
@@ -121,7 +164,11 @@ const eqPhone: Exact = (a, b) => {
   const da = digits(String(a));
   const db = digits(String(b));
   if (!da || !db) return da === db;
-  return da === db || (Math.min(da.length, db.length) >= 8 && (da.endsWith(db) || db.endsWith(da)));
+  return (
+    da === db ||
+    (Math.min(da.length, db.length) >= 8 &&
+      (da.endsWith(db) || db.endsWith(da)))
+  );
 };
 
 function nullOutcome(expected: unknown, actual: unknown): Outcome | null {
@@ -133,11 +180,25 @@ function nullOutcome(expected: unknown, actual: unknown): Outcome | null {
   return null;
 }
 
-function exact(field: string, expected: unknown, actual: unknown, eq: Exact): FieldScore {
+function exact(
+  field: string,
+  expected: unknown,
+  actual: unknown,
+  eq: Exact,
+): FieldScore {
   const o =
     nullOutcome(expected, actual) ??
-    (eq(expected as NonNullable<unknown>, actual as NonNullable<unknown>) ? "correct" : "wrong");
-  return { field, kind: "exact", score: o === "correct" ? 1 : 0, outcome: o, expected, actual };
+    (eq(expected as NonNullable<unknown>, actual as NonNullable<unknown>)
+      ? "correct"
+      : "wrong");
+  return {
+    field,
+    kind: "exact",
+    score: o === "correct" ? 1 : 0,
+    outcome: o,
+    expected,
+    actual,
+  };
 }
 
 /**
@@ -151,12 +212,28 @@ function fuzzy(
   exactFirst?: Exact,
 ): FieldScore {
   const n = nullOutcome(expected, actual);
-  if (n) return { field, kind: "fuzzy", score: n === "correct" ? 1 : 0, outcome: n, expected, actual };
+  if (n)
+    return {
+      field,
+      kind: "fuzzy",
+      score: n === "correct" ? 1 : 0,
+      outcome: n,
+      expected,
+      actual,
+    };
   if (exactFirst?.(expected!, actual!)) {
-    return { field, kind: "fuzzy", score: 1, outcome: "correct", expected, actual };
+    return {
+      field,
+      kind: "fuzzy",
+      score: 1,
+      outcome: "correct",
+      expected,
+      actual,
+    };
   }
   const f1 = tokenF1(expected!, actual!);
-  const outcome: Outcome = f1 >= FUZZY_PASS ? "correct" : f1 > 0 ? "partial" : "wrong";
+  const outcome: Outcome =
+    f1 >= FUZZY_PASS ? "correct" : f1 > 0 ? "partial" : "wrong";
   return { field, kind: "fuzzy", score: f1, outcome, expected, actual };
 }
 
@@ -169,14 +246,20 @@ export interface ItemPair {
 }
 
 /** Greedy one-to-one matching by description similarity (not position). */
-export function matchItems(expected: LineItem[], actual: LineItem[]): ItemPair[] {
+export function matchItems(
+  expected: LineItem[],
+  actual: LineItem[],
+): ItemPair[] {
   const candidates: { i: number; j: number; sim: number }[] = [];
   expected.forEach((e, i) =>
     actual.forEach((a, j) => {
       // Description plus specs/code: helps when the model moves a size into specs.
       const ea = [e.description, e.productCode ?? "", ...e.specs].join(" ");
       const aa = [a.description, a.productCode ?? "", ...a.specs].join(" ");
-      const sim = Math.max(tokenF1(e.description, a.description), tokenF1(ea, aa));
+      const sim = Math.max(
+        tokenF1(e.description, a.description),
+        tokenF1(ea, aa),
+      );
       if (sim >= ITEM_MATCH_MIN) candidates.push({ i, j, sim });
     }),
   );
@@ -188,7 +271,11 @@ export function matchItems(expected: LineItem[], actual: LineItem[]): ItemPair[]
     if (usedE.has(c.i) || usedA.has(c.j)) continue;
     usedE.add(c.i);
     usedA.add(c.j);
-    pairs.push({ expected: expected[c.i], actual: actual[c.j], similarity: c.sim });
+    pairs.push({
+      expected: expected[c.i],
+      actual: actual[c.j],
+      similarity: c.sim,
+    });
   }
   return pairs;
 }
@@ -204,11 +291,20 @@ export function scoreCase(expected: RFQ, actual: RFQ): CaseScore {
   const a = actual;
   const fields: FieldScore[] = [
     fuzzy("customer.company", e.customer.company, a.customer.company),
-    fuzzy("customer.contactName", e.customer.contactName, a.customer.contactName),
+    fuzzy(
+      "customer.contactName",
+      e.customer.contactName,
+      a.customer.contactName,
+    ),
     fuzzy("customer.email", e.customer.email, a.customer.email, eqString),
     fuzzy("customer.phone", e.customer.phone, a.customer.phone, eqPhone),
     exact("rfqReference", e.rfqReference, a.rfqReference, eqCompact),
-    exact("requestedDeliveryDate", e.requestedDeliveryDate, a.requestedDeliveryDate, eqString),
+    exact(
+      "requestedDeliveryDate",
+      e.requestedDeliveryDate,
+      a.requestedDeliveryDate,
+      eqString,
+    ),
     fuzzy("deliveryLocation", e.deliveryLocation, a.deliveryLocation),
     exact("currency", e.currency, a.currency, eqUpper),
     fuzzy("paymentTerms", e.paymentTerms, a.paymentTerms),
@@ -219,20 +315,42 @@ export function scoreCase(expected: RFQ, actual: RFQ): CaseScore {
     const pre = `item[${k}] "${p.expected.description.slice(0, 30)}"`;
     fields.push(
       fuzzy(`${pre}.description`, p.expected.description, p.actual.description),
-      exact(`${pre}.productCode`, p.expected.productCode, p.actual.productCode, eqCompact),
-      exact(`${pre}.quantity`, p.expected.quantity, p.actual.quantity, eqNumber),
+      exact(
+        `${pre}.productCode`,
+        p.expected.productCode,
+        p.actual.productCode,
+        eqCompact,
+      ),
+      exact(
+        `${pre}.quantity`,
+        p.expected.quantity,
+        p.actual.quantity,
+        eqNumber,
+      ),
       exact(`${pre}.unit`, p.expected.unit, p.actual.unit, eqUnit),
-      exact(`${pre}.targetPrice`, p.expected.targetPrice, p.actual.targetPrice, eqNumber),
+      exact(
+        `${pre}.targetPrice`,
+        p.expected.targetPrice,
+        p.actual.targetPrice,
+        eqNumber,
+      ),
     );
   });
 
   const matched = pairs.length;
-  const precision = a.lineItems.length ? matched / a.lineItems.length : e.lineItems.length ? 0 : 1;
+  const precision = a.lineItems.length
+    ? matched / a.lineItems.length
+    : e.lineItems.length
+      ? 0
+      : 1;
   const recall = e.lineItems.length ? matched / e.lineItems.length : 1;
-  const f1 = precision + recall ? (2 * precision * recall) / (precision + recall) : 0;
+  const f1 =
+    precision + recall ? (2 * precision * recall) / (precision + recall) : 0;
 
   // Hallucinated line items (predicted but unmatched) are hallucinations too.
-  const fieldHallucinations = fields.filter((f) => f.outcome === "hallucinated").length;
+  const fieldHallucinations = fields.filter(
+    (f) => f.outcome === "hallucinated",
+  ).length;
   const extraItems = a.lineItems.length - matched;
   const nullOpportunities = fields.filter((f) => f.expected === null).length;
 
@@ -256,9 +374,15 @@ export function scoreCase(expected: RFQ, actual: RFQ): CaseScore {
     hallucinations: fieldHallucinations + extraItems,
     nullOpportunities,
     soft: {
-      notesF1: e.notes === null && a.notes === null ? null : tokenF1(e.notes ?? "", a.notes ?? ""),
+      notesF1:
+        e.notes === null && a.notes === null
+          ? null
+          : tokenF1(e.notes ?? "", a.notes ?? ""),
       specsF1: matched
-        ? pairs.reduce((s, p) => s + specsF1(p.expected.specs, p.actual.specs), 0) / matched
+        ? pairs.reduce(
+            (s, p) => s + specsF1(p.expected.specs, p.actual.specs),
+            0,
+          ) / matched
         : 0,
       missingInfoExpected: e.missingInfo.length,
       missingInfoActual: a.missingInfo.length,
