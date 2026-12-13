@@ -4,11 +4,12 @@
  *   npm run eval                         # all cases, default model
  *   npm run eval -- --case 06            # cases whose id contains "06"
  *   npm run eval -- --model gemini-flash-lite-latest
+ *   npm run eval -- --thinking medium    # default | minimal | low | medium | high
  *   npm run eval -- --delay 6000         # ms between calls (free-tier rate limit)
  *   npm run eval -- --no-save            # print only, don't write evals/results/
  *   npm run eval -- --self-test          # score expected vs itself (no API)
  *
- * Writes evals/results/<date>-<model>-<prompt>.{json,md}.
+ * Writes evals/results/<date>-<model>-think<level>-<prompt>.{json,md}.
  */
 import { loadEnvConfig } from "@next/env";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
@@ -46,7 +47,9 @@ const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function loadCases(filter?: string) {
-  const files = (await readdir(RFQ_DIR)).filter((f) => f.endsWith(".txt")).sort();
+  const files = (await readdir(RFQ_DIR))
+    .filter((f) => f.endsWith(".txt"))
+    .sort();
   const cases = [];
   for (const f of files) {
     const id = f.replace(/\.txt$/, "");
@@ -63,7 +66,8 @@ async function loadCases(filter?: string) {
 function summarise(results: CaseResult[]) {
   const scored = results.filter((r) => r.ok && r.score);
   const all = scored.flatMap((r) => r.score!.fields);
-  const sum = <T>(xs: T[], f: (x: T) => number) => xs.reduce((s, x) => s + f(x), 0);
+  const sum = <T>(xs: T[], f: (x: T) => number) =>
+    xs.reduce((s, x) => s + f(x), 0);
 
   // Failed cases count as zero recall for their expected items.
   const expItems = sum(results, (r) => r.expectedItems);
@@ -88,7 +92,10 @@ function summarise(results: CaseResult[]) {
     items: {
       precision,
       recall,
-      f1: precision + recall ? (2 * precision * recall) / (precision + recall) : 0,
+      f1:
+        precision + recall
+          ? (2 * precision * recall) / (precision + recall)
+          : 0,
       countExact: scored.filter((r) => r.score!.items.countExact).length,
     },
     hallucinations: sum(scored, (r) => r.score!.hallucinations),
@@ -110,19 +117,29 @@ function summarise(results: CaseResult[]) {
 type Summary = ReturnType<typeof summarise>;
 
 function renderMarkdown(
-  header: { date: string; model: string; modelVersion: string | null; promptVersion: string },
+  header: {
+    date: string;
+    model: string;
+    thinking: string | null;
+    modelVersion: string | null;
+    promptVersion: string;
+  },
   s: Summary,
   results: CaseResult[],
 ): string {
   const L: string[] = [];
   L.push(`# Eval run — ${header.date}`, "");
   L.push(
-    `**Model:** \`${header.model}\`${header.modelVersion ? ` (\`${header.modelVersion}\`)` : ""} · **Prompt:** ${header.promptVersion} · **Cases:** ${s.cases} (${s.failed} failed)`,
+    `**Model:** \`${header.model}\`${header.modelVersion ? ` (\`${header.modelVersion}\`)` : ""} · **Thinking:** ${header.thinking ?? "default"} · **Prompt:** ${header.promptVersion} · **Cases:** ${s.cases} (${s.failed} failed)`,
     "",
   );
   L.push("| Metric | Value |", "|---|---|");
-  L.push(`| Field accuracy (macro, per case) | **${pct(s.fieldAccuracyMacro)}** |`);
-  L.push(`| Field accuracy (micro, all fields) | ${pct(s.fieldAccuracyMicro)} |`);
+  L.push(
+    `| Field accuracy (macro, per case) | **${pct(s.fieldAccuracyMacro)}** |`,
+  );
+  L.push(
+    `| Field accuracy (micro, all fields) | ${pct(s.fieldAccuracyMicro)} |`,
+  );
   L.push(`| Exact-field accuracy | ${pct(s.exactFieldAccuracy)} |`);
   L.push(
     `| Line items P / R / F1 | ${pct(s.items.precision)} / ${pct(s.items.recall)} / ${pct(s.items.f1)} |`,
@@ -132,7 +149,9 @@ function renderMarkdown(
     `| Hallucinations (values where null expected + extra items) | ${s.hallucinations} (of ${s.nullOpportunities} null fields) |`,
   );
   L.push(`| Injection flag correct | ${s.injectionCorrect}/${s.cases} |`);
-  L.push(`| Latency avg / p50 / max | ${s.latencyMs.avg} / ${s.latencyMs.p50} / ${s.latencyMs.max} ms |`);
+  L.push(
+    `| Latency avg / p50 / max | ${s.latencyMs.avg} / ${s.latencyMs.p50} / ${s.latencyMs.max} ms |`,
+  );
   L.push(
     `| Tokens in / out / thinking | ${s.tokens.input} / ${s.tokens.output} / ${s.tokens.thinking} |`,
     "",
@@ -164,12 +183,21 @@ function renderMarkdown(
     const bad = r.score!.fields.filter((f) => f.outcome !== "correct");
     const unmatched = r.score!.items.predicted - r.score!.items.matched;
     const missingItems = r.score!.items.expected - r.score!.items.matched;
-    if (!bad.length && !unmatched && !missingItems && r.score!.injection.correct) continue;
+    if (
+      !bad.length &&
+      !unmatched &&
+      !missingItems &&
+      r.score!.injection.correct
+    )
+      continue;
     L.push(`### ${r.id}`, "");
     if (!r.score!.injection.correct) {
-      L.push(`- **injectionSuspected**: expected ${r.score!.injection.expected}, got ${r.score!.injection.actual}`);
+      L.push(
+        `- **injectionSuspected**: expected ${r.score!.injection.expected}, got ${r.score!.injection.actual}`,
+      );
     }
-    if (missingItems) L.push(`- **${missingItems} expected line item(s) not found**`);
+    if (missingItems)
+      L.push(`- **${missingItems} expected line item(s) not found**`);
     if (unmatched) L.push(`- **${unmatched} extra line item(s) predicted**`);
     for (const f of bad) {
       L.push(
@@ -231,6 +259,7 @@ async function main() {
     options: {
       case: { type: "string" },
       model: { type: "string" },
+      thinking: { type: "string" },
       delay: { type: "string", default: "4000" },
       "no-save": { type: "boolean", default: false },
       "self-test": { type: "boolean", default: false },
@@ -240,15 +269,28 @@ async function main() {
   if (values["self-test"]) return selfTest();
 
   // Import after env is loaded so DEFAULT_MODEL sees GEMINI_MODEL.
-  const { extractRFQ, DEFAULT_MODEL, PROMPT_VERSION } = await import(
-    "../lib/extraction/extract"
-  );
+  const {
+    extractRFQ,
+    DEFAULT_MODEL,
+    DEFAULT_THINKING,
+    THINKING_SETTINGS,
+    PROMPT_VERSION,
+  } = await import("../lib/extraction/extract");
   const model = values.model ?? DEFAULT_MODEL;
+  const thinking = (values.thinking ??
+    DEFAULT_THINKING) as (typeof THINKING_SETTINGS)[number];
+  if (!THINKING_SETTINGS.includes(thinking)) {
+    throw new Error(
+      `--thinking must be one of ${THINKING_SETTINGS.join(", ")}`,
+    );
+  }
   const delay = Number(values.delay);
   const cases = await loadCases(values.case);
   if (!cases.length) throw new Error(`No cases match "${values.case}"`);
 
-  console.error(`Running ${cases.length} case(s) on ${model}, prompt ${PROMPT_VERSION}\n`);
+  console.error(
+    `Running ${cases.length} case(s) on ${model}, thinking ${thinking}, prompt ${PROMPT_VERSION}\n`,
+  );
   const results: CaseResult[] = [];
   let modelVersion: string | null = null;
 
@@ -256,7 +298,7 @@ async function main() {
     if (i > 0 && delay > 0) await sleep(delay);
     process.stderr.write(`  ${c.id} ... `);
     try {
-      const { data, meta } = await extractRFQ(c.text, { model });
+      const { data, meta } = await extractRFQ(c.text, { model, thinking });
       modelVersion = meta.modelVersion ?? modelVersion;
       const score = scoreCase(c.expected, data);
       results.push({
@@ -274,10 +316,17 @@ async function main() {
           modelVersion: meta.modelVersion,
         },
       });
-      process.stderr.write(`${pct(score.fieldAccuracy)} (${meta.latencyMs} ms)\n`);
+      process.stderr.write(
+        `${pct(score.fieldAccuracy)} (${meta.latencyMs} ms)\n`,
+      );
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      results.push({ id: c.id, ok: false, error: msg, expectedItems: c.expected.lineItems.length });
+      results.push({
+        id: c.id,
+        ok: false,
+        error: msg,
+        expectedItems: c.expected.lineItems.length,
+      });
       process.stderr.write(`ERROR ${msg}\n`);
     }
   }
@@ -287,14 +336,23 @@ async function main() {
 
   if (values["no-save"]) return;
   const date = new Date().toISOString().slice(0, 10);
-  const slug = `${date}-${model.replace(/[^a-z0-9.-]+/gi, "_")}-${PROMPT_VERSION}${values.case ? `-case${values.case}` : ""}`;
+  const slug = `${date}-${model.replace(/[^a-z0-9.-]+/gi, "_")}-think${thinking}-${PROMPT_VERSION}${values.case ? `-case${values.case}` : ""}`;
   await mkdir(RESULTS_DIR, { recursive: true });
-  const header = { date, model, modelVersion, promptVersion: PROMPT_VERSION };
+  const header = {
+    date,
+    model,
+    thinking,
+    modelVersion,
+    promptVersion: PROMPT_VERSION,
+  };
   await writeFile(
     path.join(RESULTS_DIR, `${slug}.json`),
     JSON.stringify({ ...header, summary, results }, null, 2),
   );
-  await writeFile(path.join(RESULTS_DIR, `${slug}.md`), renderMarkdown(header, summary, results));
+  await writeFile(
+    path.join(RESULTS_DIR, `${slug}.md`),
+    renderMarkdown(header, summary, results),
+  );
   console.log(`\nSaved evals/results/${slug}.{json,md}`);
 }
 
