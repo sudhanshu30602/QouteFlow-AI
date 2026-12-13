@@ -19,6 +19,8 @@ All data is **fictional** (`.example` domains) — safe for the Gemini free tier
 npm run eval                      # all cases → evals/results/<date>-<model>-<prompt>.{json,md}
 npm run eval -- --case 06         # subset
 npm run eval -- --model <name>    # compare models (default gemini-flash-lite-latest)
+npm run eval -- --prompt v1        # A/B an older prompt (default: latest)
+npm run eval -- --label run2       # suffix for repeat runs
 npm run eval -- --thinking <lvl>  # default | minimal | low | medium | high (default low)
 npm run eval -- --self-test       # scorer sanity check, no API
 ```

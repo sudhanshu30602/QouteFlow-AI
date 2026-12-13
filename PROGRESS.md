@@ -13,7 +13,8 @@
 | 4 | Eval set (8 RFQs + expected JSON) | ✅ Done | `evals/rfqs/`, `evals/expected/`, `evals/README.md` |
 | 5 | Eval runner + scoring + results table | ✅ Done | `evals/run.ts`, `evals/score.ts`, `npm run eval` |
 | 6 | Latency: thinking level / Flash-Lite comparison | ✅ Done | `--thinking` flag; default → Flash-Lite + low |
-| 7 | Prompt v2 from baseline errors → before/after | ⬜ Next | `PROMPT_VERSION=v2` |
+| 7 | Prompt v2 from baseline errors → before/after | ✅ Done | `PROMPTS.v2` (default), `--prompt`, `--label` |
+| 8 | Holdout set (new unseen RFQs) to check v2 isn't overfit | ⬜ Next | `evals/rfqs/holdout-*` |
 
 **Branch:** `feat/extraction-engine`
 
@@ -37,8 +38,21 @@
 
 **T6 findings:** Flash latency is mostly server-side queueing on the free tier (33–55 s even with 0 thinking tokens), so lowering thinking barely helps. Flash-Lite is ~40× faster at the same accuracy. `minimal` thinking is rejected by gemini-3.8-flash (400). **Every config makes the same 2 hallucinations** (07 date, 04 contactName) → it's a prompt problem, not a model problem → T7.
 
+### Prompt v1 → v2 (T7, 2026-12-13) — Flash-Lite, thinking low, 3 runs each
+| Metric | v1 | v2 |
+|---|---|---|
+| Field accuracy (mean of 3) | 97.2% (96.6 / 97.9 / 96.9) | **99.5%** (99.7 / 99.2 / 99.7) |
+| Line items F1 | 98.4% | **100%** |
+| Hallucinations per run | 2 / 2 / 2 | **0 / 0 / 0** |
+| Injection flag | 8/8 | 8/8 |
+| Case 07 (ambiguous date) | 94.2%, date guessed | **100%**, null + asked |
+| Input tokens (8 cases) | 4.6k | 8.3k (longer prompt) |
+| Latency p50 | 2.1–4.7 s | 2.4–5.5 s |
+
+v2 rules: ambiguous numeric dates → null (never infer from country); team/department signatures ≠ contactName; split "X and Y" into separate items; full wording in description; count unit `pcs`, containers as unit; latest message in a thread wins; stricter confidence. Only remaining miss: 05 "maybe some 2 inch too" unit `m` → null in 1 of 3 runs.
+
 ## Known issues / ideas
-- Case 07: every model returns 2027-04-03 → prompt v2 must say "numeric dates where day and month are both ≤ 12 are ambiguous unless the format is stated; return null and ask".
-- v1 misses to target in v2: 04 invented contactName "Facilities Team" (team ≠ person); 05 merges elbows + tees; Flash-Lite shortens descriptions ("Safety helmets" without spec words); 02 unit "lengths"/null vs `pcs`.
-- Confidence is poorly calibrated: 0.98 on case 07, which contains a hallucination.
+- **Overfitting risk:** v2 rules were written while looking at these 8 cases → 99.5% is an optimistic number until a holdout set confirms it (T8).
+- **Confidence still poorly calibrated:** 0.95 on messy case 02; only case 05 goes below 0.9. Consider computing confidence from null/missingInfo counts instead of asking the model.
+- Free tier throws 503 "high demand" spikes → eval runner uses 5 API retries.
 - PDF input not supported yet (text only).

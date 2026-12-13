@@ -4,6 +4,8 @@
  *   npm run eval                         # all cases, default model
  *   npm run eval -- --case 06            # cases whose id contains "06"
  *   npm run eval -- --model gemini-flash-lite-latest
+ *   npm run eval -- --prompt v1          # A/B an older prompt version
+ *   npm run eval -- --label run2         # suffix for the report name (repeat runs)
  *   npm run eval -- --thinking medium    # default | minimal | low | medium | high
  *   npm run eval -- --delay 6000         # ms between calls (free-tier rate limit)
  *   npm run eval -- --no-save            # print only, don't write evals/results/
@@ -260,6 +262,8 @@ async function main() {
       case: { type: "string" },
       model: { type: "string" },
       thinking: { type: "string" },
+      prompt: { type: "string" },
+      label: { type: "string" },
       delay: { type: "string", default: "4000" },
       "no-save": { type: "boolean", default: false },
       "self-test": { type: "boolean", default: false },
@@ -275,8 +279,14 @@ async function main() {
     DEFAULT_THINKING,
     THINKING_SETTINGS,
     PROMPT_VERSION,
+    PROMPT_VERSIONS,
   } = await import("../lib/extraction/extract");
   const model = values.model ?? DEFAULT_MODEL;
+  const promptVersion = (values.prompt ??
+    PROMPT_VERSION) as (typeof PROMPT_VERSIONS)[number];
+  if (!PROMPT_VERSIONS.includes(promptVersion)) {
+    throw new Error(`--prompt must be one of ${PROMPT_VERSIONS.join(", ")}`);
+  }
   const thinking = (values.thinking ??
     DEFAULT_THINKING) as (typeof THINKING_SETTINGS)[number];
   if (!THINKING_SETTINGS.includes(thinking)) {
@@ -289,7 +299,7 @@ async function main() {
   if (!cases.length) throw new Error(`No cases match "${values.case}"`);
 
   console.error(
-    `Running ${cases.length} case(s) on ${model}, thinking ${thinking}, prompt ${PROMPT_VERSION}\n`,
+    `Running ${cases.length} case(s) on ${model}, thinking ${thinking}, prompt ${promptVersion}\n`,
   );
   const results: CaseResult[] = [];
   let modelVersion: string | null = null;
@@ -298,7 +308,12 @@ async function main() {
     if (i > 0 && delay > 0) await sleep(delay);
     process.stderr.write(`  ${c.id} ... `);
     try {
-      const { data, meta } = await extractRFQ(c.text, { model, thinking });
+      const { data, meta } = await extractRFQ(c.text, {
+        model,
+        thinking,
+        promptVersion,
+        apiRetries: 5, // free tier returns 503 "high demand" spikes
+      });
       modelVersion = meta.modelVersion ?? modelVersion;
       const score = scoreCase(c.expected, data);
       results.push({
@@ -336,14 +351,14 @@ async function main() {
 
   if (values["no-save"]) return;
   const date = new Date().toISOString().slice(0, 10);
-  const slug = `${date}-${model.replace(/[^a-z0-9.-]+/gi, "_")}-think${thinking}-${PROMPT_VERSION}${values.case ? `-case${values.case}` : ""}`;
+  const slug = `${date}-${model.replace(/[^a-z0-9.-]+/gi, "_")}-think${thinking}-${promptVersion}${values.case ? `-case${values.case}` : ""}${values.label ? `-${values.label.replace(/[^a-z0-9-]+/gi, "_")}` : ""}`;
   await mkdir(RESULTS_DIR, { recursive: true });
   const header = {
     date,
     model,
     thinking,
     modelVersion,
-    promptVersion: PROMPT_VERSION,
+    promptVersion,
   };
   await writeFile(
     path.join(RESULTS_DIR, `${slug}.json`),
