@@ -14,7 +14,8 @@
 | 5 | Eval runner + scoring + results table | ✅ Done | `evals/run.ts`, `evals/score.ts`, `npm run eval` |
 | 6 | Latency: thinking level / Flash-Lite comparison | ✅ Done | `--thinking` flag; default → Flash-Lite + low |
 | 7 | Prompt v2 from baseline errors → before/after | ✅ Done | `PROMPTS.v2` (default), `--prompt`, `--label` |
-| 8 | Holdout set (new unseen RFQs) to check v2 isn't overfit | ⬜ Next | `evals/rfqs/holdout-*` |
+| 8 | Holdout set (new unseen RFQs) to check v2 isn't overfit | ✅ Done | `evals/holdout/`, `--set holdout` |
+| 9 | **Step 1:** thin backend — DB + extraction API endpoint | ⬜ Next | — |
 
 **Branch:** `feat/extraction-engine`
 
@@ -51,8 +52,20 @@
 
 v2 rules: ambiguous numeric dates → null (never infer from country); team/department signatures ≠ contactName; split "X and Y" into separate items; full wording in description; count unit `pcs`, containers as unit; latest message in a thread wins; stricter confidence. Only remaining miss: 05 "maybe some 2 inch too" unit `m` → null in 1 of 3 runs.
 
+### Holdout check (T8, 2026-12-13) — 6 unseen cases, labels committed (`89b874d`) before any run, 3 runs each
+| Metric | v1 | v2 |
+|---|---|---|
+| Field accuracy (mean of 3) | 97.5% (97.5 / 97.2 / 97.7) | **98.8%** (98.1 / 99.1 / 99.1) |
+| Line items F1 | 100% | 100% |
+| Hallucinations per run | 1 / 2 / 1 | 2 / 1 / 1 |
+| Injection flag (HTML comment + "system note") | 6/6 | 6/6 |
+| h4 US date `04/05/2027` | guessed **2027-05-04** every run | **null + asked** every run |
+
+**Verdict:** v2's gain holds on unseen data (+1.3 pts vs +2.3 on dev), so it is mostly real, not overfit. The ambiguous-date rule generalised (v1 even picked the non-US reading for a US sender). **New failure v2 didn't cover:** it infers `INR` from an Indian address in h6 (3/3 runs) — currency guessed from location, same failure class as dates. Fix candidate for a future v3 (general rule: "currency only if a symbol, code or word for it appears"); then re-check on dev **and** holdout. Per protocol, v2 was not changed after seeing holdout results.
+
 ## Known issues / ideas
-- **Overfitting risk:** v2 rules were written while looking at these 8 cases → 99.5% is an optimistic number until a holdout set confirms it (T8).
+- Holdout is report-only. If v3 is ever tuned on holdout failures, write a fresh holdout before claiming numbers.
+- v2 still sometimes sets unit `pcs` when quantity is unknown (h4 fender washers, 1/3 runs).
 - **Confidence still poorly calibrated:** 0.95 on messy case 02; only case 05 goes below 0.9. Consider computing confidence from null/missingInfo counts instead of asking the model.
 - Free tier throws 503 "high demand" spikes → eval runner uses 5 API retries.
 - PDF input not supported yet (text only).
