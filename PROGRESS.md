@@ -15,9 +15,17 @@
 | 6 | Latency: thinking level / Flash-Lite comparison | ✅ Done | `--thinking` flag; default → Flash-Lite + low |
 | 7 | Prompt v2 from baseline errors → before/after | ✅ Done | `PROMPTS.v2` (default), `--prompt`, `--label` |
 | 8 | Holdout set (new unseen RFQs) to check v2 isn't overfit | ✅ Done | `evals/holdout/`, `--set holdout` |
-| 9 | **Step 1:** thin backend — DB + extraction API endpoint | ⬜ Next | — |
 
-**Branch:** `feat/extraction-engine`
+
+**Branch:** `feat/extraction-engine` — ✅ merged to `main` (PR #1).
+
+## Step 1 — Backend + database
+| # | Task | Status | Output |
+|---|------|--------|--------|
+| 1 | Supabase project + Next.js client helpers + session proxy | ✅ Done | `utils/supabase/*`, `proxy.ts` (branch `feat/supabase-setup`) |
+| 2 | Separate TypeScript backend project (`quoteflow-api`) | ⬜ Next | new repo |
+
+**Decisions (2026-12-14):** backend = **separate TypeScript project** (reuses Step 0 code); DB = **Supabase Postgres** (+ pgvector, storage later). **Node 22 required** (supabase-js needs native WebSocket; `.nvmrc`).
 
 ## Decisions
 - **LLM:** Google Gemini free API (`@google/genai`). Free tier → fake/sample data only.
