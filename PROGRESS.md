@@ -3,27 +3,20 @@
 > Maintained by **Jr**. Updated after every task. Spec: `PROJECT_MASTER_QuoteFlow_AI.md`.
 
 ## Current focus
-**Step 0 — Extraction engine (AI core, no UI).** Goal: measured extraction accuracy on a fixed RFQ eval set.
+**Step 1 — Backend + database**, then the first UI slice (sign in → paste RFQ → extract → review).
 
-| # | Task | Status | Output |
-|---|------|--------|--------|
-| 1 | Commit scaffold | ✅ Done | `34ade0e` |
-| 2 | RFQ zod schema | ✅ Done | `lib/extraction/schema.ts` |
-| 3 | Gemini extractor + CLI | ✅ Done | `lib/extraction/extract.ts`, `npm run extract -- <file>` |
-| 4 | Eval set (8 RFQs + expected JSON) | ✅ Done | `evals/rfqs/`, `evals/expected/`, `evals/README.md` |
-| 5 | Eval runner + scoring + results table | ✅ Done | `evals/run.ts`, `evals/score.ts`, `npm run eval` |
-| 6 | Latency: thinking level / Flash-Lite comparison | ✅ Done | `--thinking` flag; default → Flash-Lite + low |
-| 7 | Prompt v2 from baseline errors → before/after | ✅ Done | `PROMPTS.v2` (default), `--prompt`, `--label` |
-| 8 | Holdout set (new unseen RFQs) to check v2 isn't overfit | ✅ Done | `evals/holdout/`, `--set holdout` |
+The extraction engine, evals and their results live in the backend repo (`quoteflow-ai-backend`): `src/extraction/`, `evals/`. The frontend never calls the AI provider. Removed from here on 2026-12-15; git history keeps them.
 
-
-**Branch:** `feat/extraction-engine` — ✅ merged to `main` (PR #1).
+## Step 0 — Extraction engine ✅
+T1–T8 done and merged (PR #1): zod schema, Gemini extractor, 8-case eval set, scoring, prompt v2, 6-case holdout set. Results below.
 
 ## Step 1 — Backend + database
 | # | Task | Status | Output |
 |---|------|--------|--------|
 | 1 | Supabase project + Next.js client helpers + session proxy | ✅ Done | `utils/supabase/*`, `proxy.ts` (branch `feat/supabase-setup`) |
-| 2 | Separate TypeScript backend project (`quoteflow-api`) | ⬜ Next | new repo |
+| 2 | TypeScript backend: DB, RFQ API, auth | ✅ B1–B6 done | `quoteflow-ai-backend` (see its PROGRESS.md) |
+| 3 | Remove duplicate extraction code from the frontend | ✅ Done | branch `chore/remove-extraction-duplicate` |
+| 4 | Sign-in screen + first RFQ screen | ⬜ Next (needs approval) | — |
 
 **Decisions (2026-12-14):** backend = **separate TypeScript project** (reuses Step 0 code); DB = **Supabase Postgres** (+ pgvector, storage later). **Node 22 required** (supabase-js needs native WebSocket; `.nvmrc`).
 
@@ -39,7 +32,7 @@
 | Date | Prompt | Model | Set | Result | Notes |
 |------|--------|-------|-----|--------|-------|
 | 2026-12-12 | v1 | gemini-3.8-flash | 01 only | All fields correct | 32 s latency (520 thinking tokens) |
-| 2026-12-12 | v1 | gemini-3.8-flash | all 8 | **97.6% field acc**, items F1 98.4%, 2 hallucinations, injection 8/8 | p50 53 s, max 99 s; 9.4k thinking tokens. [report](evals/results/2026-12-12-gemini-flash-latest-v1.md) |
+| 2026-12-12 | v1 | gemini-3.8-flash | all 8 | **97.6% field acc**, items F1 98.4%, 2 hallucinations, injection 8/8 | p50 53 s, max 99 s; 9.4k thinking tokens. Report: backend `evals/results/2026-12-12-gemini-flash-latest-v1.md` |
 | 2026-12-13 | v1 | gemini-3.8-flash, thinking low | all 8 | 97.4%, items F1 96.7%, 2 halluc | p50 41 s, 0 thinking tokens |
 | 2026-12-13 | v1 | gemini-3.8-flash, thinking medium | all 8 | 97.4%, items F1 100%, 2 halluc | p50 24 s, max 78 s |
 | 2026-12-13 | v1 | gemini-3.5-flash-lite, default | all 8 | 95.9%, items F1 98.4%, 2 halluc | p50 1.5 s |
