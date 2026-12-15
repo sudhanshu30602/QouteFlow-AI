@@ -3,7 +3,7 @@
 > Maintained by **Jr**. Updated after every task. Spec: `PROJECT_MASTER_QuoteFlow_AI.md`.
 
 ## Current focus
-**Step 1 — Backend + database**, then the first UI slice (sign in → paste RFQ → extract → review).
+**First UI slice:** sign in → paste RFQ → extract works. Next: review and confirm.
 
 The extraction engine, evals and their results live in the backend repo (`quoteflow-ai-backend`): `src/extraction/`, `evals/`. The frontend never calls the AI provider. Removed from here on 2026-12-15; git history keeps them.
 
@@ -16,7 +16,8 @@ T1–T8 done and merged (PR #1): zod schema, Gemini extractor, 8-case eval set, 
 | 1 | Supabase project + Next.js client helpers + session proxy | ✅ Done | `utils/supabase/*`, `proxy.ts` (branch `feat/supabase-setup`) |
 | 2 | TypeScript backend: DB, RFQ API, auth | ✅ B1–B6 done | `quoteflow-ai-backend` (see its PROGRESS.md) |
 | 3 | Remove duplicate extraction code from the frontend | ✅ Done | branch `chore/remove-extraction-duplicate` |
-| 4 | Sign-in screen + first RFQ screen | ⬜ Next (needs approval) | — |
+| 4 | Sign up / in / out, create workspace, RFQ list, paste RFQ, result screens | ✅ Done · real Supabase sign-up not yet tested | `features/auth`, `features/rfqs`, `lib/api` (branch `feat/auth-and-rfq-screens`) |
+| 5 | RFQ review: correct and confirm extracted fields (F10) | ⬜ Next (needs approval) | — |
 
 **Decisions (2026-12-14):** backend = **separate TypeScript project** (reuses Step 0 code); DB = **Supabase Postgres** (+ pgvector, storage later). **Node 22 required** (supabase-js needs native WebSocket; `.nvmrc`).
 
@@ -65,6 +66,10 @@ v2 rules: ambiguous numeric dates → null (never infer from country); team/depa
 **Verdict:** v2's gain holds on unseen data (+1.3 pts vs +2.3 on dev), so it is mostly real, not overfit. The ambiguous-date rule generalised (v1 even picked the non-US reading for a US sender). **New failure v2 didn't cover:** it infers `INR` from an Indian address in h6 (3/3 runs) — currency guessed from location, same failure class as dates. Fix candidate for a future v3 (general rule: "currency only if a symbol, code or word for it appears"); then re-check on dev **and** holdout. Per protocol, v2 was not changed after seeing holdout results.
 
 ## Known issues / ideas
+- Screens were tested in Chrome (dev and production builds) with a local stand-in for Supabase Auth, the real backend code and real Gemini. Real sign-up still needs a first user.
+- No password reset yet (part of F01). No automated UI tests in the repo yet.
+- An extraction that failed is retried as a new RFQ; the backend has no retry endpoint.
+- Signed-in pages must call `await io()` before creating the Supabase client (see `lib/api/client.ts`), or Next.js reports a `Date.now()` prerender error.
 - Holdout is report-only. If v3 is ever tuned on holdout failures, write a fresh holdout before claiming numbers.
 - v2 still sometimes sets unit `pcs` when quantity is unknown (h4 fender washers, 1/3 runs).
 - **Confidence still poorly calibrated:** 0.95 on messy case 02; only case 05 goes below 0.9. Consider computing confidence from null/missingInfo counts instead of asking the model.
