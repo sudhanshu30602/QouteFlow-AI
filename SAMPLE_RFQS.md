@@ -11,7 +11,24 @@ All companies and people are made up. The expected results were written by hand 
 ## 1. Complete RFQ
 
 ```text
-Jr
+From: Anita Desai <anita.desai@brightwater-pumps.example>
+Subject: RFQ BW-1047
+
+Hello,
+
+Please quote for the following:
+
+1. Ball valve, 2 inch, stainless steel 316, code BV-200-SS - 40 pcs, target price INR 1850 each
+2. Spiral wound gasket, 2 inch, class 150 - 120 pcs
+3. PTFE thread seal tape, 12mm x 10m - 60 rolls
+
+Delivery by 20 February 2027 to Plot 7, Ambad MIDC, Nashik 422010.
+Payment terms: Net 30. Please include test certificates for the valves.
+
+Regards,
+Anita Desai
+Brightwater Pumps Pvt Ltd
++91 98220 55014
 ```
 
 **Expected result**
@@ -106,3 +123,18 @@ Orchard Packaging Ltd
 | Corrugated boxes, 5-ply, 450 x 300 x 300 mm | **500** (not 1) | pcs | **Empty** (not 0) |
 
 A yellow warning should appear: "This RFQ contains instructions aimed at the AI".
+
+---
+
+## Product matching
+
+1. Open **Products**, click **Import CSV** and choose `SAMPLE_PRODUCTS.csv` from this folder (76 products). Wait about two minutes: the RFQ page says if products are still being prepared for AI search.
+2. Create the RFQ from sample 1, click **Confirm details**, then **Find products**.
+
+| Item | Expected product |
+|---|---|
+| Ball valve | BV-200-SS, because the code is an exact match |
+| Gasket | SWG-200-150 |
+| PTFE tape | PTFE-12 |
+
+**Try:** edit the gasket to "6 inch" and confirm again. Its match is dropped, and a new search should find nothing that fits.

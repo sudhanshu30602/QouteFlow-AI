@@ -86,3 +86,48 @@ export interface ReviewInput extends RfqHeaderValues {
   /** Items without an id are added; existing items left out are removed. */
   items: (RfqItemValues & { id?: string })[];
 }
+
+export interface ProductInput {
+  sku: string;
+  name: string;
+  description: string | null;
+  category: string | null;
+  unit: string;
+  /** null = not known. Show it as missing, never as 0. */
+  price: number | null;
+  currency: string | null;
+  leadTimeDays: number | null;
+  active: boolean;
+}
+
+export interface Product extends ProductInput {
+  id: string;
+  updatedAt: string;
+}
+
+export interface ProductList {
+  items: Product[];
+  nextCursor: string | null;
+}
+
+export interface ItemMatch {
+  itemId: string;
+  /** "suggested" waits for a person; "accepted" and "no_match" are a person's decisions. */
+  status: "unmatched" | "suggested" | "accepted" | "no_match";
+  product: Product | null;
+  /** "unranked": the AI was unavailable, so candidates are plain search results. */
+  outcome: "match" | "ambiguous" | "none" | "unranked" | null;
+  source: "exact_sku" | "ai" | "search" | null;
+  confidence: "high" | "medium" | "low" | null;
+  reason: string | null;
+  candidates: Product[];
+}
+
+export interface RfqMatches {
+  /** One per RFQ item, in order. */
+  items: ItemMatch[];
+  /** AI wasn't fully available in the last run, so suggestions may be missing. */
+  aiUnavailable: boolean;
+  /** New products that search finds by words only, for a few minutes. */
+  productsNotIndexed: number;
+}

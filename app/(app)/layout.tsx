@@ -12,7 +12,15 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           <Link href="/rfqs" className="text-sm font-semibold tracking-tight">
             QuoteFlow
           </Link>
-          <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+          <nav aria-label="Main" className="flex gap-3 text-sm">
+            <Link href="/rfqs" className="hover:underline">
+              RFQs
+            </Link>
+            <Link href="/products" className="hover:underline">
+              Products
+            </Link>
+          </nav>
+          <span className="min-w-0 flex-1 truncate text-right text-sm text-muted-foreground">
             <Suspense>
               <WorkspaceName />
             </Suspense>

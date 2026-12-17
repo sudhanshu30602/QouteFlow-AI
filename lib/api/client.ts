@@ -12,6 +12,8 @@ export class ApiError extends Error {
     message: string,
     /** Set when extraction failed but the RFQ was saved. */
     public readonly rfqId?: string,
+    /** Every problem the backend listed, e.g. one per CSV line. */
+    public readonly details: string[] = [],
   ) {
     super(message);
     this.name = "ApiError";
@@ -76,6 +78,7 @@ export async function api<T>(path: string, init?: { method: "POST" | "PUT"; body
     // Validation details name the actual problem; the top-level message is generic.
     error.details?.[0]?.message ?? error.message ?? "The request failed.",
     error.rfqId,
+    (error.details ?? []).flatMap((d: { message?: string }) => d.message ?? []),
   );
 }
 

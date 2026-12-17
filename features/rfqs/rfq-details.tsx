@@ -1,5 +1,7 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Notice } from "@/components/ui/notice";
+import { Loading } from "@/components/ui/skeleton";
+import { ProductMatching } from "@/features/matching/product-matching";
 import type { RfqDetail, RfqItemValues } from "@/lib/api/types";
 import { formatDate, formatDateTime, formatNumber, sameText } from "./format";
 import { AiRead, EditedTag } from "./edited";
@@ -76,6 +78,12 @@ function ConfirmedValues({ rfq }: { rfq: RfqDetail }) {
             Removed items the AI read: {removed.map((item) => item.description).join("; ")}
           </p>
         )}
+      </Section>
+
+      <Section title="Products">
+        <Suspense fallback={<Loading label="Loading products" />}>
+          <ProductMatching rfq={rfq} />
+        </Suspense>
       </Section>
 
       <Section title="Details">
