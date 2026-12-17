@@ -1,36 +1,24 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# QuoteFlow AI — Frontend
 
-## Getting Started
+Web app for QuoteFlow AI (B2B RFQ → quote workflow). Sign in, paste a customer's RFQ and get the items, quantities and delivery details as structured data to review.
 
-First, run the development server:
+**Stack:** Node 22 · Next.js 16 · React 19 · Tailwind CSS 4 · Supabase Auth
+
+The API, database and all AI calls live in [QouteFlow-AI-backend](https://github.com/sudhanshu30602/QouteFlow-AI-backend).
+
+## Setup
+Start the backend first (`http://127.0.0.1:4000`), then:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+nvm use                      # Node 22
+npm install
+cp .env.example .env.local   # fill in the Supabase URL and publishable key
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## How it fits together
+- The browser talks only to Next.js. Server Components and Server Actions call the backend with the user's Supabase token (`lib/api/client.ts`).
+- `proxy.ts` refreshes the session and redirects between sign-in and the app. It is for navigation only: the backend enforces access.
+- `features/` holds code by business feature, `app/` the routes, `components/ui/` shared components.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Progress and decisions: [PROGRESS.md](PROGRESS.md).

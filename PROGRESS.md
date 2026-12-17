@@ -3,23 +3,27 @@
 > Maintained by **Jr**. Updated after every task. Spec: `PROJECT_MASTER_QuoteFlow_AI.md`.
 
 ## Current focus
-**Step 0 — Extraction engine (AI core, no UI).** Goal: measured extraction accuracy on a fixed RFQ eval set.
+**First UI slice:** sign in → paste RFQ → extract → review → confirm works.
 
+The extraction engine, evals and their results live in the backend repo (`quoteflow-ai-backend`): `src/extraction/`, `evals/`. The frontend never calls the AI provider. Removed from here on 2026-12-15; git history keeps them.
+
+## Step 0 — Extraction engine ✅
+T1–T8 done and merged (PR #1): zod schema, Gemini extractor, 8-case eval set, scoring, prompt v2, 6-case holdout set. Results below.
+
+## Step 1 — Backend + database
 | # | Task | Status | Output |
 |---|------|--------|--------|
-| 1 | Commit scaffold | ✅ Done | `34ade0e` |
-| 2 | RFQ zod schema | ✅ Done | `lib/extraction/schema.ts` |
-| 3 | Gemini extractor + CLI | ✅ Done | `lib/extraction/extract.ts`, `npm run extract -- <file>` |
-| 4 | Eval set (8 RFQs + expected JSON) | ✅ Done | `evals/rfqs/`, `evals/expected/`, `evals/README.md` |
-| 5 | Eval runner + scoring + results table | ✅ Done | `evals/run.ts`, `evals/score.ts`, `npm run eval` |
-| 6 | Latency: thinking level / Flash-Lite comparison | ✅ Done | `--thinking` flag; default → Flash-Lite + low |
-| 7 | Prompt v2 from baseline errors → before/after | ✅ Done | `PROMPTS.v2` (default), `--prompt`, `--label` |
-| 8 | Holdout set (new unseen RFQs) to check v2 isn't overfit | ✅ Done | `evals/holdout/`, `--set holdout` |
-| 9 | **Step 1:** thin backend — DB + extraction API endpoint | ⬜ Next | — |
+| 1 | Supabase project + Next.js client helpers + session proxy | ✅ Done | `utils/supabase/*`, `proxy.ts` (branch `feat/supabase-setup`) |
+| 2 | TypeScript backend: DB, RFQ API, auth | ✅ B1–B6 done | `quoteflow-ai-backend` (see its PROGRESS.md) |
+| 3 | Remove duplicate extraction code from the frontend | ✅ Done | branch `chore/remove-extraction-duplicate` |
+| 4 | Sign up / in / out, create workspace, RFQ list, paste RFQ, result screens | ✅ Done · real Supabase sign-up not yet tested | `features/auth`, `features/rfqs`, `lib/api` (branch `feat/auth-and-rfq-screens`) |
+| 5 | RFQ review: correct and confirm extracted fields (F10) | ✅ Done | `features/rfqs/review-form.tsx`, `rfq-review.tsx` (branch `feat/rfq-review`) |
+| 6 | F10 rest: AI-drafted clarification messages, record questions sent and answers received | ⬜ Not started | — |
 
-**Branch:** `feat/extraction-engine`
+**Decisions (2026-12-14):** backend = **separate TypeScript project** (reuses Step 0 code); DB = **Supabase Postgres** (+ pgvector, storage later). **Node 22 required** (supabase-js needs native WebSocket; `.nvmrc`).
 
 ## Decisions
+- **Review rules** (2026-12-15): confirming needs a company and at least one item, each with quantity and unit. Open questions may remain. Edits show what the AI read; saving a confirmed RFQ as a draft reopens it.
 - **LLM:** Google Gemini free API (`@google/genai`). Free tier → fake/sample data only.
 - **Default model = `gemini-flash-lite-latest` + thinking `low`** (T6, 2026-12-13). Override with `GEMINI_MODEL` / `GEMINI_THINKING` (`default|minimal|low|medium|high`). Same accuracy as Flash, ~1.2 s vs 24–53 s.
 - **Case 07 date stays `null`** (Boss, 2026-12-13): `03/04/2027` is ambiguous; the model must not pick a reading.
@@ -31,7 +35,7 @@
 | Date | Prompt | Model | Set | Result | Notes |
 |------|--------|-------|-----|--------|-------|
 | 2026-12-12 | v1 | gemini-3.8-flash | 01 only | All fields correct | 32 s latency (520 thinking tokens) |
-| 2026-12-12 | v1 | gemini-3.8-flash | all 8 | **97.6% field acc**, items F1 98.4%, 2 hallucinations, injection 8/8 | p50 53 s, max 99 s; 9.4k thinking tokens. [report](evals/results/2026-12-12-gemini-flash-latest-v1.md) |
+| 2026-12-12 | v1 | gemini-3.8-flash | all 8 | **97.6% field acc**, items F1 98.4%, 2 hallucinations, injection 8/8 | p50 53 s, max 99 s; 9.4k thinking tokens. Report: backend `evals/results/2026-12-12-gemini-flash-latest-v1.md` |
 | 2026-12-13 | v1 | gemini-3.8-flash, thinking low | all 8 | 97.4%, items F1 96.7%, 2 halluc | p50 41 s, 0 thinking tokens |
 | 2026-12-13 | v1 | gemini-3.8-flash, thinking medium | all 8 | 97.4%, items F1 100%, 2 halluc | p50 24 s, max 78 s |
 | 2026-12-13 | v1 | gemini-3.5-flash-lite, default | all 8 | 95.9%, items F1 98.4%, 2 halluc | p50 1.5 s |
@@ -64,6 +68,10 @@ v2 rules: ambiguous numeric dates → null (never infer from country); team/depa
 **Verdict:** v2's gain holds on unseen data (+1.3 pts vs +2.3 on dev), so it is mostly real, not overfit. The ambiguous-date rule generalised (v1 even picked the non-US reading for a US sender). **New failure v2 didn't cover:** it infers `INR` from an Indian address in h6 (3/3 runs) — currency guessed from location, same failure class as dates. Fix candidate for a future v3 (general rule: "currency only if a symbol, code or word for it appears"); then re-check on dev **and** holdout. Per protocol, v2 was not changed after seeing holdout results.
 
 ## Known issues / ideas
+- Screens were tested in Chrome (dev and production builds) with a local stand-in for Supabase Auth, the real backend code and real Gemini. Real sign-up still needs a first user.
+- No password reset yet (part of F01). No automated UI tests in the repo yet.
+- An extraction that failed is retried as a new RFQ; the backend has no retry endpoint.
+- Signed-in pages must call `await io()` before creating the Supabase client (see `lib/api/client.ts`), or Next.js reports a `Date.now()` prerender error.
 - Holdout is report-only. If v3 is ever tuned on holdout failures, write a fresh holdout before claiming numbers.
 - v2 still sometimes sets unit `pcs` when quantity is unknown (h4 fender washers, 1/3 runs).
 - **Confidence still poorly calibrated:** 0.95 on messy case 02; only case 05 goes below 0.9. Consider computing confidence from null/missingInfo counts instead of asking the model.

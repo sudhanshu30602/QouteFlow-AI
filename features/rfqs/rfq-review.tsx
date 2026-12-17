@@ -1,0 +1,62 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
+import type { RfqDetail } from "@/lib/api/types";
+import { ReviewForm } from "./review-form";
+
+/** Shows the review form, or `children` (the read-only values) once the RFQ is confirmed. */
+export function RfqReview({ rfq, children }: { rfq: RfqDetail; children: ReactNode }) {
+  const [reopened, setReopened] = useState(false);
+  const [saved, setSaved] = useState<string>();
+  const editing = rfq.status === "extracted" || reopened;
+
+  return (
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid min-w-0 grid-cols-1 content-start gap-6">
+        {saved && <Notice tone="info">{saved}</Notice>}
+        {editing ? (
+          <ReviewForm
+            // A new version from the server replaces whatever the form holds.
+            key={rfq.updatedAt}
+            rfq={rfq}
+            onChange={() => setSaved(undefined)}
+            onSaved={(confirmed) => {
+              setReopened(false);
+              setSaved(confirmed ? "Details confirmed." : "Draft saved.");
+            }}
+            onCancel={reopened ? () => setReopened(false) : undefined}
+          />
+        ) : (
+          <>
+            {children}
+            <div>
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={() => {
+                  setSaved(undefined);
+                  setReopened(true);
+                }}
+              >
+                Edit details
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
+
+      <aside className="order-first min-w-0 lg:order-none lg:sticky lg:top-6 lg:self-start">
+        <h2 className="mb-3 text-base font-semibold">Original text</h2>
+        <pre
+          tabIndex={0}
+          aria-label="Original text"
+          className="max-h-56 overflow-y-auto rounded-lg border bg-muted/30 px-4 py-3 font-sans text-sm leading-relaxed wrap-break-word whitespace-pre-wrap lg:max-h-[calc(100dvh-8rem)]"
+        >
+          {rfq.sourceText}
+        </pre>
+      </aside>
+    </div>
+  );
+}

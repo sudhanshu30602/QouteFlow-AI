@@ -1,0 +1,172 @@
+import type { ReactNode } from "react";
+import { Notice } from "@/components/ui/notice";
+import type { RfqDetail, RfqItemValues } from "@/lib/api/types";
+import { formatDate, formatDateTime, formatNumber, sameText } from "./format";
+import { AiRead, EditedTag } from "./edited";
+import { RfqForm } from "./rfq-form";
+import { RfqReview } from "./rfq-review";
+import { StatusBadge } from "./status-badge";
+
+export function RfqDetails({ rfq }: { rfq: RfqDetail }) {
+  return (
+    <div className="grid grid-cols-1 gap-8">
+      <header>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight text-balance">
+            {rfq.customer.company ?? "Unknown customer"}
+          </h1>
+          <StatusBadge status={rfq.status} />
+        </div>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {rfq.rfqReference && `${rfq.rfqReference} · `}Added {formatDateTime(rfq.createdAt)}
+          {rfq.reviewedAt && ` · Confirmed ${formatDateTime(rfq.reviewedAt)}`}
+        </p>
+      </header>
+
+      {rfq.injectionSuspected && (
+        <Notice tone="warning" title="This RFQ contains instructions aimed at the AI">
+          They were ignored, but compare the details with the original text before you quote.
+        </Notice>
+      )}
+
+      {rfq.status === "extracting" && (
+        <Notice tone="info">Extraction is still running. Reload this page in a moment.</Notice>
+      )}
+
+      {rfq.status === "extraction_failed" ? (
+        <section className="grid gap-4">
+          <Notice tone="error" title="The details couldn't be extracted">
+            The original text is saved. Trying again creates a new RFQ from it.
+          </Notice>
+          <RfqForm initialText={rfq.sourceText} />
+        </section>
+      ) : (
+        rfq.status !== "extracting" && (
+          <RfqReview rfq={rfq}>
+            <ConfirmedValues rfq={rfq} />
+          </RfqReview>
+        )
+      )}
+    </div>
+  );
+}
+
+/** Read-only view of a reviewed RFQ. Marks what a person changed after the AI read it. */
+function ConfirmedValues({ rfq }: { rfq: RfqDetail }) {
+  const ai = rfq.extracted;
+  const keptIndexes = new Set(rfq.items.map((item) => item.extractedIndex));
+  const removed = ai ? ai.items.filter((_, index) => !keptIndexes.has(index)) : [];
+  const day = (value: string | null) => value && formatDate(value);
+  return (
+    <div className="grid grid-cols-1 gap-8">
+      {rfq.missingInfo.length > 0 && (
+        <Section title="Still to ask the customer">
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            {rfq.missingInfo.map((question, i) => (
+              <li key={i}>{question}</li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      <Section title={`Items (${rfq.items.length})`}>
+        <ItemsTable rfq={rfq} />
+        {removed.length > 0 && (
+          <p className="mt-2 text-sm text-muted-foreground">
+            Removed items the AI read: {removed.map((item) => item.description).join("; ")}
+          </p>
+        )}
+      </Section>
+
+      <Section title="Details">
+        <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+          <Detail label="Company" value={rfq.customer.company} ai={ai && ai.customer.company} />
+          <Detail label="Reference" value={rfq.rfqReference} ai={ai && ai.rfqReference} />
+          <Detail label="Contact" value={rfq.customer.contactName} ai={ai && ai.customer.contactName} />
+          <Detail label="Email" value={rfq.customer.email} ai={ai && ai.customer.email} />
+          <Detail label="Phone" value={rfq.customer.phone} ai={ai && ai.customer.phone} />
+          <Detail label="Delivery date" value={day(rfq.requestedDeliveryDate)} ai={ai && day(ai.requestedDeliveryDate)} />
+          <Detail label="Delivery location" value={rfq.deliveryLocation} ai={ai && ai.deliveryLocation} />
+          <Detail label="Currency" value={rfq.currency} ai={ai && ai.currency} />
+          <Detail label="Payment terms" value={rfq.paymentTerms} ai={ai && ai.paymentTerms} />
+          <Detail label="Notes" value={rfq.notes} ai={ai && ai.notes} />
+        </dl>
+      </Section>
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h2 className="mb-3 text-base font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+/** Says so when a value is missing: the extractor leaves unknowns empty instead of guessing. */
+function Detail({ label, value, ai }: { label: string; value: string | null; ai: string | null }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 text-sm wrap-break-word whitespace-pre-wrap">
+        {value ?? <span className="text-muted-foreground italic">Not stated</span>}
+        {!sameText(value, ai) && <AiRead value={ai} />}
+      </dd>
+    </div>
+  );
+}
+
+function ItemsTable({ rfq }: { rfq: RfqDetail }) {
+  const { items, currency, extracted } = rfq;
+  return (
+    <div className="overflow-x-auto rounded-lg border" tabIndex={0} role="region" aria-label="Items">
+      <table className="w-full min-w-xl text-left text-sm">
+        <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
+          <tr>
+            <th scope="col" className="px-4 py-2 font-medium">Item</th>
+            <th scope="col" className="px-4 py-2 text-right font-medium">Quantity</th>
+            <th scope="col" className="px-4 py-2 font-medium">Unit</th>
+            <th scope="col" className="px-4 py-2 text-right font-medium">
+              Target price{currency && ` (${currency})`}
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y">
+          {items.map((item) => {
+            const ai = item.extractedIndex === null ? undefined : extracted?.items[item.extractedIndex];
+            const extras = (i: RfqItemValues) => [i.productCode, ...i.specs].filter(Boolean).join(" · ");
+            return (
+              <tr key={item.id} className="align-top">
+                <td className="px-4 py-3">
+                  <p className="font-medium">{item.description}</p>
+                  {ai && !sameText(ai.description, item.description) && <AiRead value={ai.description} />}
+                  <p className="text-xs text-muted-foreground">{extras(item)}</p>
+                  {ai && extras(ai) !== extras(item) && <AiRead value={extras(ai) || null} />}
+                  {item.extractedIndex === null && <EditedTag>Added by hand</EditedTag>}
+                </td>
+                <td className="px-4 py-3 text-right tabular-nums">
+                  {item.quantity !== null && formatNumber(item.quantity)}
+                  {ai && ai.quantity !== item.quantity && (
+                    <AiRead value={ai.quantity === null ? null : formatNumber(ai.quantity)} />
+                  )}
+                </td>
+                <td className="px-4 py-3">
+                  {item.unit}
+                  {ai && !sameText(ai.unit, item.unit) && <AiRead value={ai.unit} />}
+                </td>
+                <td className="px-4 py-3 text-right tabular-nums">
+                  {item.targetPrice === null ? "–" : formatNumber(item.targetPrice)}
+                  {ai && ai.targetPrice !== item.targetPrice && (
+                    <AiRead value={ai.targetPrice === null ? null : formatNumber(ai.targetPrice)} />
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
