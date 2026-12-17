@@ -30,9 +30,7 @@ export interface RfqList {
   nextCursor: string | null;
 }
 
-export interface RfqItem {
-  id: string;
-  position: number;
+export interface RfqItemValues {
   description: string;
   productCode: string | null;
   quantity: number | null;
@@ -41,9 +39,14 @@ export interface RfqItem {
   targetPrice: number | null;
 }
 
-export interface RfqDetail {
+export interface RfqItem extends RfqItemValues {
   id: string;
-  status: RfqStatus;
+  position: number;
+  /** Index in `extracted.items`; null if a person added the item. */
+  extractedIndex: number | null;
+}
+
+export interface RfqHeaderValues {
   customer: {
     company: string | null;
     contactName: string | null;
@@ -57,10 +60,29 @@ export interface RfqDetail {
   currency: string | null;
   paymentTerms: string | null;
   notes: string | null;
+}
+
+export interface RfqDetail extends RfqHeaderValues {
+  id: string;
+  status: RfqStatus;
   missingInfo: string[];
   injectionSuspected: boolean;
   confidence: number | null;
   items: RfqItem[];
+  /** What the AI read, unchanged by later edits. */
+  extracted: (RfqHeaderValues & { items: RfqItemValues[] }) | null;
+  /** Set while status is "reviewed". */
+  reviewedAt: string | null;
   sourceText: string;
   createdAt: string;
+  /** Version marker: sent back on save so nobody's changes are overwritten. */
+  updatedAt: string;
+}
+
+export interface ReviewInput extends RfqHeaderValues {
+  updatedAt: string;
+  confirm: boolean;
+  missingInfo: string[];
+  /** Items without an id are added; existing items left out are removed. */
+  items: (RfqItemValues & { id?: string })[];
 }

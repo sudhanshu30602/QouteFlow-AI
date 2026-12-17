@@ -33,7 +33,7 @@ function apiUrl(path: string): string {
  * Calls the backend as the signed-in user. The backend verifies the token and
  * decides what the user may see; nothing here is an authorization check.
  */
-export async function api<T>(path: string, init?: { method: "POST"; body: unknown }): Promise<T> {
+export async function api<T>(path: string, init?: { method: "POST" | "PUT"; body: unknown }): Promise<T> {
   const cookieStore = await cookies();
   // Supabase compares the token expiry with the clock as soon as the client is created,
   // which can't be prerendered. Must come after cookies() and before createClient().

@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 import { Notice } from "@/components/ui/notice";
-import type { RfqDetail, RfqItem } from "@/lib/api/types";
-import { formatDate, formatDateTime, formatNumber } from "./format";
+import type { RfqDetail, RfqItemValues } from "@/lib/api/types";
+import { formatDate, formatDateTime, formatNumber, sameText } from "./format";
+import { AiRead, EditedTag } from "./edited";
 import { RfqForm } from "./rfq-form";
+import { RfqReview } from "./rfq-review";
 import { StatusBadge } from "./status-badge";
 
 export function RfqDetails({ rfq }: { rfq: RfqDetail }) {
@@ -17,6 +19,7 @@ export function RfqDetails({ rfq }: { rfq: RfqDetail }) {
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
           {rfq.rfqReference && `${rfq.rfqReference} · `}Added {formatDateTime(rfq.createdAt)}
+          {rfq.reviewedAt && ` · Confirmed ${formatDateTime(rfq.reviewedAt)}`}
         </p>
       </header>
 
@@ -38,49 +41,57 @@ export function RfqDetails({ rfq }: { rfq: RfqDetail }) {
           <RfqForm initialText={rfq.sourceText} />
         </section>
       ) : (
-        <>
-          {rfq.missingInfo.length > 0 && (
-            <Section title="Ask the customer">
-              <ul className="list-disc space-y-1 pl-5 text-sm">
-                {rfq.missingInfo.map((question, i) => (
-                  <li key={i}>{question}</li>
-                ))}
-              </ul>
-            </Section>
-          )}
-
-          <Section title={`Items (${rfq.items.length})`}>
-            {rfq.items.length ? (
-              <ItemsTable items={rfq.items} currency={rfq.currency} />
-            ) : (
-              <p className="text-sm text-muted-foreground">No items were found in this RFQ.</p>
-            )}
-          </Section>
-
-          <Section title="Details">
-            <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
-              <Detail label="Contact" value={rfq.customer.contactName} />
-              <Detail label="Email" value={rfq.customer.email} />
-              <Detail label="Phone" value={rfq.customer.phone} />
-              <Detail
-                label="Delivery date"
-                value={rfq.requestedDeliveryDate && formatDate(rfq.requestedDeliveryDate)}
-              />
-              <Detail label="Delivery location" value={rfq.deliveryLocation} />
-              <Detail label="Currency" value={rfq.currency} />
-              <Detail label="Payment terms" value={rfq.paymentTerms} />
-              <Detail label="Notes" value={rfq.notes} />
-            </dl>
-          </Section>
-
-          <details className="rounded-lg border">
-            <summary className="cursor-pointer px-4 py-3 text-sm font-medium">Original text</summary>
-            <pre className="border-t px-4 py-3 font-sans text-sm leading-relaxed wrap-break-word whitespace-pre-wrap">
-              {rfq.sourceText}
-            </pre>
-          </details>
-        </>
+        rfq.status !== "extracting" && (
+          <RfqReview rfq={rfq}>
+            <ConfirmedValues rfq={rfq} />
+          </RfqReview>
+        )
       )}
+    </div>
+  );
+}
+
+/** Read-only view of a reviewed RFQ. Marks what a person changed after the AI read it. */
+function ConfirmedValues({ rfq }: { rfq: RfqDetail }) {
+  const ai = rfq.extracted;
+  const keptIndexes = new Set(rfq.items.map((item) => item.extractedIndex));
+  const removed = ai ? ai.items.filter((_, index) => !keptIndexes.has(index)) : [];
+  const day = (value: string | null) => value && formatDate(value);
+  return (
+    <div className="grid grid-cols-1 gap-8">
+      {rfq.missingInfo.length > 0 && (
+        <Section title="Still to ask the customer">
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            {rfq.missingInfo.map((question, i) => (
+              <li key={i}>{question}</li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      <Section title={`Items (${rfq.items.length})`}>
+        <ItemsTable rfq={rfq} />
+        {removed.length > 0 && (
+          <p className="mt-2 text-sm text-muted-foreground">
+            Removed items the AI read: {removed.map((item) => item.description).join("; ")}
+          </p>
+        )}
+      </Section>
+
+      <Section title="Details">
+        <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+          <Detail label="Company" value={rfq.customer.company} ai={ai && ai.customer.company} />
+          <Detail label="Reference" value={rfq.rfqReference} ai={ai && ai.rfqReference} />
+          <Detail label="Contact" value={rfq.customer.contactName} ai={ai && ai.customer.contactName} />
+          <Detail label="Email" value={rfq.customer.email} ai={ai && ai.customer.email} />
+          <Detail label="Phone" value={rfq.customer.phone} ai={ai && ai.customer.phone} />
+          <Detail label="Delivery date" value={day(rfq.requestedDeliveryDate)} ai={ai && day(ai.requestedDeliveryDate)} />
+          <Detail label="Delivery location" value={rfq.deliveryLocation} ai={ai && ai.deliveryLocation} />
+          <Detail label="Currency" value={rfq.currency} ai={ai && ai.currency} />
+          <Detail label="Payment terms" value={rfq.paymentTerms} ai={ai && ai.paymentTerms} />
+          <Detail label="Notes" value={rfq.notes} ai={ai && ai.notes} />
+        </dl>
+      </Section>
     </div>
   );
 }
@@ -95,19 +106,20 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** Says so when a value is missing: the extractor leaves unknowns empty instead of guessing. */
-function Detail({ label, value }: { label: string; value: string | null }) {
+function Detail({ label, value, ai }: { label: string; value: string | null; ai: string | null }) {
   return (
     <div className="min-w-0">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 text-sm wrap-break-word">
+      <dd className="mt-0.5 text-sm wrap-break-word whitespace-pre-wrap">
         {value ?? <span className="text-muted-foreground italic">Not stated</span>}
+        {!sameText(value, ai) && <AiRead value={ai} />}
       </dd>
     </div>
   );
 }
 
-function ItemsTable({ items, currency }: { items: RfqItem[]; currency: string | null }) {
-  const missing = <span className="text-muted-foreground italic">Not stated</span>;
+function ItemsTable({ rfq }: { rfq: RfqDetail }) {
+  const { items, currency, extracted } = rfq;
   return (
     <div className="overflow-x-auto rounded-lg border" tabIndex={0} role="region" aria-label="Items">
       <table className="w-full min-w-xl text-left text-sm">
@@ -122,23 +134,37 @@ function ItemsTable({ items, currency }: { items: RfqItem[]; currency: string | 
           </tr>
         </thead>
         <tbody className="divide-y">
-          {items.map((item) => (
-            <tr key={item.id} className="align-top">
-              <td className="px-4 py-3">
-                <p className="font-medium">{item.description}</p>
-                <p className="text-xs text-muted-foreground">
-                  {[item.productCode, ...item.specs].filter(Boolean).join(" · ")}
-                </p>
-              </td>
-              <td className="px-4 py-3 text-right tabular-nums">
-                {item.quantity === null ? missing : formatNumber(item.quantity)}
-              </td>
-              <td className="px-4 py-3">{item.unit ?? missing}</td>
-              <td className="px-4 py-3 text-right tabular-nums">
-                {item.targetPrice === null ? "–" : formatNumber(item.targetPrice)}
-              </td>
-            </tr>
-          ))}
+          {items.map((item) => {
+            const ai = item.extractedIndex === null ? undefined : extracted?.items[item.extractedIndex];
+            const extras = (i: RfqItemValues) => [i.productCode, ...i.specs].filter(Boolean).join(" · ");
+            return (
+              <tr key={item.id} className="align-top">
+                <td className="px-4 py-3">
+                  <p className="font-medium">{item.description}</p>
+                  {ai && !sameText(ai.description, item.description) && <AiRead value={ai.description} />}
+                  <p className="text-xs text-muted-foreground">{extras(item)}</p>
+                  {ai && extras(ai) !== extras(item) && <AiRead value={extras(ai) || null} />}
+                  {item.extractedIndex === null && <EditedTag>Added by hand</EditedTag>}
+                </td>
+                <td className="px-4 py-3 text-right tabular-nums">
+                  {item.quantity !== null && formatNumber(item.quantity)}
+                  {ai && ai.quantity !== item.quantity && (
+                    <AiRead value={ai.quantity === null ? null : formatNumber(ai.quantity)} />
+                  )}
+                </td>
+                <td className="px-4 py-3">
+                  {item.unit}
+                  {ai && !sameText(ai.unit, item.unit) && <AiRead value={ai.unit} />}
+                </td>
+                <td className="px-4 py-3 text-right tabular-nums">
+                  {item.targetPrice === null ? "–" : formatNumber(item.targetPrice)}
+                  {ai && ai.targetPrice !== item.targetPrice && (
+                    <AiRead value={ai.targetPrice === null ? null : formatNumber(ai.targetPrice)} />
+                  )}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

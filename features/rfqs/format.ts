@@ -7,3 +7,6 @@ export const formatDateTime = (iso: string) => `${dateTime.format(new Date(iso))
 /** Takes YYYY-MM-DD. The month is spelled out, so 03/04 is never ambiguous. */
 export const formatDate = (day: string) => date.format(new Date(`${day}T00:00:00Z`));
 export const formatNumber = (n: number) => number.format(n);
+
+/** Compares values the way they are stored: trimmed, and blank is the same as not stated. */
+export const sameText = (a: string | null, b: string | null) => (a?.trim() || null) === (b?.trim() || null);

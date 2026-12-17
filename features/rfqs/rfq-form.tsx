@@ -37,7 +37,8 @@ export function RfqForm({ initialText = "" }: { initialText?: string }) {
         </Notice>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" size="lg" disabled={pending || tooLong || !text.trim()}>
+        {/* Not disabled while empty: the server-rendered button would stay dead if JavaScript is slow or blocked. */}
+        <Button type="submit" size="lg" disabled={pending || tooLong}>
           {pending ? "Extracting…" : "Extract details"}
         </Button>
         <p role="status" className="text-sm text-muted-foreground">
