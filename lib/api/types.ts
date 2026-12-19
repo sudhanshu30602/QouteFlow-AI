@@ -73,7 +73,21 @@ export interface RfqDetail extends RfqHeaderValues {
   extracted: (RfqHeaderValues & { items: RfqItemValues[] }) | null;
   /** Set while status is "reviewed". */
   reviewedAt: string | null;
+  /** The last AI step (reading the document, or extracting fields). */
+  latestExtraction: {
+    kind: "extract" | "transcribe";
+    status: "succeeded" | "failed";
+    model: string;
+    latencyMs: number | null;
+    error: string | null;
+    createdAt: string;
+  } | null;
+  /** Pasted text, or the transcription of the uploaded document. */
   sourceText: string;
+  source: {
+    kind: "text" | "document";
+    document: { fileName: string; mimeType: string; sizeBytes: number } | null;
+  };
   createdAt: string;
   /** Version marker: sent back on save so nobody's changes are overwritten. */
   updatedAt: string;
