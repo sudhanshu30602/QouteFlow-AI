@@ -26,6 +26,7 @@ T1–T8 done and merged (PR #1): zod schema, Gemini extractor, 8-case eval set, 
 | 11 | Quote PDF: in-page preview and download, same file from the backend (F15) | ✅ Done | `/quotes/[id]/versions/[version]/pdf` route (branch `feat/pricing-quotes`) |
 | 12 | Portfolio docs: README (problem, flow, architecture diagram, AI design, eval results, limits), DEMO.md walkthrough, screenshots | ✅ Done | `README.md`, `DEMO.md`, `docs/screenshots/` (branch `feat/pricing-quotes`) |
 | 13 | Upload PDF or photo RFQs: AI writes out the text, then extracts; original file viewable next to the text; unreadable files explained (F07/F09) | ✅ Done · browser test passed (fake AI) · backend eval 99.4–99.7% from documents vs 99.3–99.5% from text | `features/rfqs/upload-form.tsx`, `new-rfq.tsx`, `/rfqs/[id]/document` (branch `feat/ai-intake`) |
+| 14 | AI usage page: volume, failures, retries, latency, tokens, optional cost, corrections, suggestion outcomes, extractions per day | ✅ Done · browser test passed (fake AI) | `/ai-usage`, `features/usage/daily-chart.tsx` (branch `feat/ai-intake`) |
 
 **Decisions (2026-12-14):** backend = **separate TypeScript project** (reuses Step 0 code); DB = **Supabase Postgres** (+ pgvector, storage later). **Node 22 required** (supabase-js needs native WebSocket; `.nvmrc`).
 

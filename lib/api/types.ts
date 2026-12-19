@@ -263,3 +263,39 @@ export interface PricePreview {
   charges: { tax: number; total: number }[];
   totals: Totals;
 }
+
+export interface AiStep {
+  runs: number;
+  failed: number;
+  retries: number;
+  latencyP50Ms: number | null;
+  latencyP95Ms: number | null;
+  inputTokens: number;
+  outputTokens: number;
+}
+
+export interface AiUsage {
+  days: number;
+  since: string;
+  extraction: AiStep;
+  transcription: AiStep;
+  matching: { runs: number; items: number; degraded: number; latencyP50Ms: number | null; latencyP95Ms: number | null; inputTokens: number; outputTokens: number };
+  /** estimatedCostUsd is null unless token prices are configured on the backend. */
+  tokens: { input: number; output: number; estimatedCostUsd: number | null };
+  daily: { day: string; succeeded: number; failed: number }[];
+  corrections: {
+    rfqsReviewed: number;
+    rfqsUntouched: number;
+    fieldEdits: Record<string, number>;
+    items: { extracted: number; edited: number; removed: number; added: number };
+  };
+  suggestions: {
+    decided: number;
+    acceptedAsSuggested: number;
+    changed: number;
+    choseFromSeveral: number;
+    agreedNothingFits: number;
+    overrodeNothingFits: number;
+    pending: number;
+  };
+}

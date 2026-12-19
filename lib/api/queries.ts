@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { api } from "./client";
-import type { Me, Product, ProductList, QuoteDetail, QuoteSummary, RfqDetail, RfqList, RfqMatches, Settings } from "./types";
+import type { AiUsage, Me, Product, ProductList, QuoteDetail, QuoteSummary, RfqDetail, RfqList, RfqMatches, Settings } from "./types";
 
 /** Deduplicated within one request. */
 export const getMe = cache(() => api<Me>("/v1/me"));
@@ -32,3 +32,5 @@ export const getQuotes = (rfqId?: string) =>
 
 export const getQuote = (id: string, version?: number) =>
   api<QuoteDetail>(`/v1/quotes/${encodeURIComponent(id)}${version ? `?version=${version}` : ""}`);
+
+export const getAiUsage = (days: number) => api<AiUsage>(`/v1/ai-usage?days=${days}`);

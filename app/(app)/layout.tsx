@@ -22,6 +22,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
             <Link href="/quotes" className="hover:underline">
               Quotes
             </Link>
+            <Link href="/ai-usage" className="hover:underline">
+              AI usage
+            </Link>
             <Link href="/settings" className="hover:underline">
               Settings
             </Link>

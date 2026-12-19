@@ -18,11 +18,12 @@ B2B sellers (industrial parts, valves, fasteners and similar) receive RFQs as fr
 
 ## 2. What the app does
 
-1. **Paste an RFQ.** The AI extracts the customer, reference, delivery date and location, currency, payment terms and every line item (description, code, quantity, unit, specs, target price). It also lists the questions to ask the customer.
+1. **Paste an RFQ or upload a PDF or photo.** For files, the AI first writes the document out as text, shown next to the original. The AI then extracts the customer, reference, delivery date and location, currency, payment terms and every line item (description, code, quantity, unit, specs, target price). It also lists the questions to ask the customer.
 2. **Review.** A person corrects and confirms the fields. The screen marks every value a person changed from what the AI read, and keeps the AI's original reading.
 3. **Match products.** For each item the system suggests catalogue products: an exact SKU, one product that fits, several that fit (left for the person to choose), or nothing. The person accepts, picks another product, or marks "nothing fits".
 4. **Build the quote.** Lines come from the chosen products. Catalogue prices are filled in only when currency and unit match; everything else is left for the person to price. Discounts, tax per line, extra charges (freight and so on) and terms can all be edited. Totals update as you type and are calculated on the server.
-5. **Issue and send.** Issuing freezes the version. Later changes go into a new version, and old versions stay viewable exactly as issued. The PDF is generated from the stored version, so the preview and the download are always the same file.
+5. **Watch the AI.** An AI usage page shows volume, failures, retries, typical and slowest times, tokens, and how often people correct the extracted fields and product suggestions.
+6. **Issue and send.** Issuing freezes the version. Later changes go into a new version, and old versions stay viewable exactly as issued. The PDF is generated from the stored version, so the preview and the download are always the same file.
 
 ## 3. Architecture
 
@@ -39,11 +40,13 @@ flowchart LR
   subgraph BE[API · quoteflow-ai-backend]
     direction TB
     API[Fastify 5 REST API<br/>zod contracts → OpenAPI]
+    TR[Document reader<br/>PDF/photo → text]
     EX[Extraction<br/>prompt v2 + JSON schema]
     MA[Matching<br/>SKU → hybrid search → AI comparison]
     PR[Pricing engine<br/>integer math, no AI]
     PDF[PDF renderer]
-    API --> EX & MA & PR & PDF
+    API --> TR & EX & MA & PR & PDF
+    TR --> EX
   end
 
   FE -- "user's access token" --> API
@@ -51,6 +54,7 @@ flowchart LR
   API -. "verify token (JWKS)" .-> AUTH
   API --> DB[(Supabase Postgres<br/>+ pgvector)]
   EX --> G[Google Gemini<br/>Flash-Lite]
+  TR --> G
   MA --> G
   MA --> E[Gemini embeddings]
 ```
@@ -69,6 +73,8 @@ flowchart LR
 | **Retrieval** | Exact SKU match first. Otherwise word search plus vector search (pgvector, 768-dim embeddings) finds 10 candidates, and Flash-Lite says which of them fit: one, several or none. |
 | **Human decides** | The AI only suggests. Every item needs a person's decision, and nothing is preselected when several products fit. |
 | **Money is never AI** | Totals use integer arithmetic with documented rounding (half up, per line, to the currency's decimals). The rules are stored with every quote version. |
+| **Documents** | A PDF or photo is first written out as text (tables as rows, injected text kept word for word), then goes through the same extraction. The file type is checked from its content, and the original is kept next to the text. |
+| **Monitoring** | Every AI call is stored with model, prompt version, latency, tokens and retries. The AI usage page also measures how often people change what the AI produced. |
 | **Failure handling** | 20 s timeout per AI call and 60 s per extraction. If the AI is down, matching falls back to plain search results instead of failing. Every AI call is logged with model, prompt version, latency and tokens. |
 
 ## 5. Evaluation results
@@ -89,6 +95,17 @@ Measured with the eval sets in the backend (`evals/`). The holdout sets were lab
 
 Prompt v2 removed every invented value on the dev set, but not on the holdout set, so this is still the main thing to improve. Choosing the model was also measured: Gemini Flash reached the same accuracy but took 24–53 s per RFQ on the free tier, against a few seconds for Flash-Lite.
 
+**A prompt change that wasn't shipped.** Prompt v3 added rules for currency and missing quantities. It scored better on the dev set (99.5% vs 99.0%) but worse on a fresh holdout set written before v3 existed (98.5% vs 99.9%), so v2 stayed the default. The first holdout set had been read while diagnosing v2, so it no longer counts as a clean test. Details: backend `evals/README.md`.
+
+**Reading documents:** 12 labelled cases rendered as clean PDFs, degraded scans and a phone-style photo, scored against the same labels as their text versions, 3 runs.
+
+| | From pasted text | From the document |
+|---|---|---|
+| Field accuracy | 99.3–99.5% | **99.4–99.7%** |
+| Transcript words matching the original | – | 100% |
+
+These are typed, single-page documents with simulated scan damage. Handwriting, stamps, complex layouts and real phone photos are untested.
+
 **Product matching:** 76-product catalogue with deliberate near-duplicates, 26 dev items and 26 holdout items.
 
 | Set | Fully correct | Correct proposals | **Wrong suggestions** |
@@ -102,7 +119,7 @@ The number that matters most is *wrong suggestions*: a missed match costs the us
 
 ## 6. Tests
 
-- **Backend:** 98 tests on an in-memory Postgres (PGlite with pgvector) with a fake AI, so they need no network. They cover the API, tenant isolation, review rules, matching, pricing (rounding, currency decimals, invalid values), quote versions and PDF output.
+- **Backend:** 108 tests on an in-memory Postgres (PGlite with pgvector) with a fake AI, so they need no network. They cover the API, tenant isolation, review rules, matching, pricing (rounding, currency decimals, invalid values), quote versions, PDF output, document upload and the AI usage numbers.
 - **Web app:** type check, lint and production build. The full flow (sign up → workspace → catalogue → RFQ → review → match → quote → issue → PDF → new version) was run in Chrome against a local stack with fake sign-in and fake AI. These browser checks are not in the repository yet.
 
 ## 7. Run it locally
@@ -126,7 +143,7 @@ Then follow **[DEMO.md](DEMO.md)**: a 5-minute walkthrough using the sample RFQs
 
 ## 9. Status and next steps
 
-Built: extraction, review, catalogue, matching, pricing, quote builder, versions, PDF.
-Next, from the product spec: approval rules for large discounts (F14), sending quotes and keeping the communication history (F16), follow-ups (F17), PDF/OCR intake, browser tests in CI, and a hosted demo.
+Built: text and document intake, extraction, review, catalogue, matching, pricing, quote builder, versions, PDF, AI usage monitoring.
+Next, from the product spec: approval rules for large discounts (F14), sending quotes and keeping the communication history (F16), follow-ups (F17), a v4 prompt checked on a new holdout set, evals on real-world documents, browser tests in CI, and a hosted demo.
 
 Progress log and decisions: [PROGRESS.md](PROGRESS.md) · Product spec: [PROJECT_MASTER_QuoteFlow_AI.md](PROJECT_MASTER_QuoteFlow_AI.md)
