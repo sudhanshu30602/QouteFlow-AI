@@ -3,7 +3,7 @@
 > Maintained by **Jr**. Updated after every task. Spec: `PROJECT_MASTER_QuoteFlow_AI.md`.
 
 ## Current focus
-**First UI slice:** sign in → paste RFQ → extract → review → confirm works.
+**Works:** sign in → paste RFQ → extract → review → confirm → match to catalogue products → build quote → issue → PDF → new versions. **Next:** hosted demo + browser tests in CI, then approvals (F14) or sending (F16).
 
 The extraction engine, evals and their results live in the backend repo (`quoteflow-ai-backend`): `src/extraction/`, `evals/`. The frontend never calls the AI provider. Removed from here on 2026-12-15; git history keeps them.
 
@@ -19,11 +19,21 @@ T1–T8 done and merged (PR #1): zod schema, Gemini extractor, 8-case eval set, 
 | 4 | Sign up / in / out, create workspace, RFQ list, paste RFQ, result screens | ✅ Done · real Supabase sign-up not yet tested | `features/auth`, `features/rfqs`, `lib/api` (branch `feat/auth-and-rfq-screens`) |
 | 5 | RFQ review: correct and confirm extracted fields (F10) | ✅ Done | `features/rfqs/review-form.tsx`, `rfq-review.tsx` (branch `feat/rfq-review`) |
 | 6 | F10 rest: AI-drafted clarification messages, record questions sent and answers received | ⬜ Not started | — |
+| 7 | Product catalogue: list, search, add, edit, CSV import (F06) | ✅ Done | `features/products` (branch `feat/catalogue-matching`) |
+| 8 | Product matching on confirmed RFQs: suggestions, choose, change, nothing fits (F11) | ✅ Done · holdout 92.3% fully correct, 0 wrong suggestions (details in backend `evals/matching/README.md`) | `features/matching` (branch `feat/catalogue-matching`) |
+| 9 | Workspace settings: currency, default tax, member discount limit, validity, seller details (F12) | ✅ Done | `features/settings`, `/settings` (branch `feat/pricing-quotes`) |
+| 10 | Quote builder: create from RFQ, edit lines/charges/terms, totals from the server while typing, issue, versions (F13) | ✅ Done · browser test passed end to end (fake auth, fake AI) | `features/quotes`, `/quotes`, `/quotes/[id]` (branch `feat/pricing-quotes`) |
+| 11 | Quote PDF: in-page preview and download, same file from the backend (F15) | ✅ Done | `/quotes/[id]/versions/[version]/pdf` route (branch `feat/pricing-quotes`) |
+| 12 | Portfolio docs: README (problem, flow, architecture diagram, AI design, eval results, limits), DEMO.md walkthrough, screenshots | ✅ Done | `README.md`, `DEMO.md`, `docs/screenshots/` (branch `feat/pricing-quotes`) |
+| 13 | Upload PDF or photo RFQs: AI writes out the text, then extracts; original file viewable next to the text; unreadable files explained (F07/F09) | ✅ Done · browser test passed (fake AI) · backend eval 99.4–99.7% from documents vs 99.3–99.5% from text | `features/rfqs/upload-form.tsx`, `new-rfq.tsx`, `/rfqs/[id]/document` (branch `feat/ai-intake`) |
+| 14 | AI usage page: volume, failures, retries, latency, tokens, optional cost, corrections, suggestion outcomes, extractions per day | ✅ Done · browser test passed (fake AI) | `/ai-usage`, `features/usage/daily-chart.tsx` (branch `feat/ai-intake`) |
 
 **Decisions (2026-12-14):** backend = **separate TypeScript project** (reuses Step 0 code); DB = **Supabase Postgres** (+ pgvector, storage later). **Node 22 required** (supabase-js needs native WebSocket; `.nvmrc`).
 
 ## Decisions
+- **Quotes** (2026-12-19): only the backend calculates totals; the builder asks it for totals 0.4 s after each edit and saves through the same code. Currency and tax are set per workspace (Boss). One quote per RFQ, changes become versions, issued versions never change. The PDF preview is the backend's PDF, so preview and download always match.
 - **Review rules** (2026-12-15): confirming needs a company and at least one item, each with quantity and unit. Open questions may remain. Edits show what the AI read; saving a confirmed RFQ as a draft reopens it.
+- **Matching** (2026-12-17): the AI only suggests; a person decides every item. When several products fit, all are shown and none is preselected.
 - **LLM:** Google Gemini free API (`@google/genai`). Free tier → fake/sample data only.
 - **Default model = `gemini-flash-lite-latest` + thinking `low`** (T6, 2026-12-13). Override with `GEMINI_MODEL` / `GEMINI_THINKING` (`default|minimal|low|medium|high`). Same accuracy as Flash, ~1.2 s vs 24–53 s.
 - **Case 07 date stays `null`** (Boss, 2026-12-13): `03/04/2027` is ambiguous; the model must not pick a reading.
@@ -69,6 +79,8 @@ v2 rules: ambiguous numeric dates → null (never infer from country); team/depa
 
 ## Known issues / ideas
 - Screens were tested in Chrome (dev and production builds) with a local stand-in for Supabase Auth, the real backend code and real Gemini. Real sign-up still needs a first user.
+- Gemini's free tier embeds 100 texts a minute and had outages in 2 of 7 eval runs. Matching then falls back to word search and says so.
+- No cost or margin fields until roles exist (F03).
 - No password reset yet (part of F01). No automated UI tests in the repo yet.
 - An extraction that failed is retried as a new RFQ; the backend has no retry endpoint.
 - Signed-in pages must call `await io()` before creating the Supabase client (see `lib/api/client.ts`), or Next.js reports a `Date.now()` prerender error.

@@ -73,7 +73,21 @@ export interface RfqDetail extends RfqHeaderValues {
   extracted: (RfqHeaderValues & { items: RfqItemValues[] }) | null;
   /** Set while status is "reviewed". */
   reviewedAt: string | null;
+  /** The last AI step (reading the document, or extracting fields). */
+  latestExtraction: {
+    kind: "extract" | "transcribe";
+    status: "succeeded" | "failed";
+    model: string;
+    latencyMs: number | null;
+    error: string | null;
+    createdAt: string;
+  } | null;
+  /** Pasted text, or the transcription of the uploaded document. */
   sourceText: string;
+  source: {
+    kind: "text" | "document";
+    document: { fileName: string; mimeType: string; sizeBytes: number } | null;
+  };
   createdAt: string;
   /** Version marker: sent back on save so nobody's changes are overwritten. */
   updatedAt: string;
@@ -85,4 +99,203 @@ export interface ReviewInput extends RfqHeaderValues {
   missingInfo: string[];
   /** Items without an id are added; existing items left out are removed. */
   items: (RfqItemValues & { id?: string })[];
+}
+
+export interface ProductInput {
+  sku: string;
+  name: string;
+  description: string | null;
+  category: string | null;
+  unit: string;
+  /** null = not known. Show it as missing, never as 0. */
+  price: number | null;
+  currency: string | null;
+  leadTimeDays: number | null;
+  active: boolean;
+}
+
+export interface Product extends ProductInput {
+  id: string;
+  updatedAt: string;
+}
+
+export interface ProductList {
+  items: Product[];
+  nextCursor: string | null;
+}
+
+export interface ItemMatch {
+  itemId: string;
+  /** "suggested" waits for a person; "accepted" and "no_match" are a person's decisions. */
+  status: "unmatched" | "suggested" | "accepted" | "no_match";
+  product: Product | null;
+  /** "unranked": the AI was unavailable, so candidates are plain search results. */
+  outcome: "match" | "ambiguous" | "none" | "unranked" | null;
+  source: "exact_sku" | "ai" | "search" | null;
+  confidence: "high" | "medium" | "low" | null;
+  reason: string | null;
+  candidates: Product[];
+}
+
+export interface RfqMatches {
+  /** One per RFQ item, in order. */
+  items: ItemMatch[];
+  /** AI wasn't fully available in the last run, so suggestions may be missing. */
+  aiUnavailable: boolean;
+  /** New products that search finds by words only, for a few minutes. */
+  productsNotIndexed: number;
+}
+
+export interface Settings {
+  /** Currency of new quotes. Quotes can't be created until it is set. */
+  currency: string | null;
+  defaultTaxRate: number;
+  /** Members may discount lines up to this %; owners may give more. */
+  maxDiscountPercent: number;
+  quoteValidityDays: number;
+  legalName: string | null;
+  address: string | null;
+  email: string | null;
+  phone: string | null;
+  taxId: string | null;
+}
+
+export interface Party {
+  name: string | null;
+  contactName?: string | null;
+  address: string | null;
+  email: string | null;
+  phone: string | null;
+  taxId?: string | null;
+}
+
+export interface LineAmounts {
+  gross: number | null;
+  discount: number | null;
+  net: number | null;
+  tax: number | null;
+  /** net + tax; null while the line has no unit price. */
+  total: number | null;
+}
+
+export interface QuoteLineInput {
+  rfqItemId: string | null;
+  productId: string | null;
+  sku: string | null;
+  description: string;
+  unit: string;
+  quantity: number;
+  /** null = not priced yet. */
+  unitPrice: number | null;
+  discountPercent: number;
+  taxRate: number;
+}
+
+export interface QuoteLine extends QuoteLineInput, LineAmounts {
+  id: string;
+}
+
+export interface ChargeInput {
+  label: string;
+  amount: number;
+  taxRate: number;
+}
+
+export interface Totals {
+  subtotal: number;
+  discountTotal: number;
+  chargesTotal: number;
+  taxTotal: number;
+  grandTotal: number;
+  /** Lines without a unit price, left out of the totals. */
+  unpricedLines: number;
+}
+
+export type QuoteStatus = "draft" | "issued";
+
+export interface QuoteVersion {
+  version: number;
+  /** Issued versions never change; edits go into a new version. */
+  status: QuoteStatus;
+  currency: string;
+  pricingRules: { version: string; currency: string; minorDigits: number; rounding: string; maxDiscountPercent: number };
+  customer: Party;
+  /** Copied from settings when issued; null while draft. */
+  seller: Party | null;
+  validUntil: string | null;
+  deliveryEstimate: string | null;
+  paymentTerms: string | null;
+  notes: string | null;
+  exclusions: string | null;
+  lines: QuoteLine[];
+  charges: (ChargeInput & { tax: number; total: number })[];
+  totals: Totals;
+  issuedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface QuoteDetail {
+  id: string;
+  number: string;
+  rfqId: string;
+  versions: { version: number; status: QuoteStatus; grandTotal: number; issuedAt: string | null }[];
+  current: QuoteVersion;
+  /** The RFQ's unanswered questions for the customer. */
+  openQuestions: string[];
+  createdAt: string;
+}
+
+export interface QuoteSummary {
+  id: string;
+  number: string;
+  rfqId: string;
+  customerCompany: string | null;
+  version: number;
+  status: QuoteStatus;
+  currency: string;
+  grandTotal: number;
+  updatedAt: string;
+}
+
+export interface PricePreview {
+  lines: LineAmounts[];
+  charges: { tax: number; total: number }[];
+  totals: Totals;
+}
+
+export interface AiStep {
+  runs: number;
+  failed: number;
+  retries: number;
+  latencyP50Ms: number | null;
+  latencyP95Ms: number | null;
+  inputTokens: number;
+  outputTokens: number;
+}
+
+export interface AiUsage {
+  days: number;
+  since: string;
+  extraction: AiStep;
+  transcription: AiStep;
+  matching: { runs: number; items: number; degraded: number; latencyP50Ms: number | null; latencyP95Ms: number | null; inputTokens: number; outputTokens: number };
+  /** estimatedCostUsd is null unless token prices are configured on the backend. */
+  tokens: { input: number; output: number; estimatedCostUsd: number | null };
+  daily: { day: string; succeeded: number; failed: number }[];
+  corrections: {
+    rfqsReviewed: number;
+    rfqsUntouched: number;
+    fieldEdits: Record<string, number>;
+    items: { extracted: number; edited: number; removed: number; added: number };
+  };
+  suggestions: {
+    decided: number;
+    acceptedAsSuggested: number;
+    changed: number;
+    choseFromSeveral: number;
+    agreedNothingFits: number;
+    overrodeNothingFits: number;
+    pending: number;
+  };
 }

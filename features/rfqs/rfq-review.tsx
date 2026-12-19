@@ -11,6 +11,7 @@ export function RfqReview({ rfq, children }: { rfq: RfqDetail; children: ReactNo
   const [reopened, setReopened] = useState(false);
   const [saved, setSaved] = useState<string>();
   const editing = rfq.status === "extracted" || reopened;
+  const doc = rfq.source.document;
 
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -48,10 +49,21 @@ export function RfqReview({ rfq, children }: { rfq: RfqDetail; children: ReactNo
       </div>
 
       <aside className="order-first min-w-0 lg:order-none lg:sticky lg:top-6 lg:self-start">
-        <h2 className="mb-3 text-base font-semibold">Original text</h2>
+        <h2 className="mb-1 text-base font-semibold">{doc ? "Text read from the document" : "Original text"}</h2>
+        {doc ? (
+          <p className="mb-3 text-xs text-muted-foreground">
+            Written out by AI from{" "}
+            <a href={`/rfqs/${rfq.id}/document`} target="_blank" rel="noopener" className="font-medium underline">
+              {doc.fileName}
+            </a>
+            . Check it against the file.
+          </p>
+        ) : (
+          <div className="mb-2" />
+        )}
         <pre
           tabIndex={0}
-          aria-label="Original text"
+          aria-label={doc ? "Text read from the document" : "Original text"}
           className="max-h-56 overflow-y-auto rounded-lg border bg-muted/30 px-4 py-3 font-sans text-sm leading-relaxed wrap-break-word whitespace-pre-wrap lg:max-h-[calc(100dvh-8rem)]"
         >
           {rfq.sourceText}

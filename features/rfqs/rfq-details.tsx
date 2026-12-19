@@ -1,8 +1,12 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Notice } from "@/components/ui/notice";
+import { Loading } from "@/components/ui/skeleton";
+import { ProductMatching } from "@/features/matching/product-matching";
+import { RfqQuote } from "@/features/quotes/rfq-quote";
 import type { RfqDetail, RfqItemValues } from "@/lib/api/types";
 import { formatDate, formatDateTime, formatNumber, sameText } from "./format";
 import { AiRead, EditedTag } from "./edited";
+import { NewRfq } from "./new-rfq";
 import { RfqForm } from "./rfq-form";
 import { RfqReview } from "./rfq-review";
 import { StatusBadge } from "./status-badge";
@@ -34,12 +38,29 @@ export function RfqDetails({ rfq }: { rfq: RfqDetail }) {
       )}
 
       {rfq.status === "extraction_failed" ? (
-        <section className="grid gap-4">
-          <Notice tone="error" title="The details couldn't be extracted">
-            The original text is saved. Trying again creates a new RFQ from it.
-          </Notice>
-          <RfqForm initialText={rfq.sourceText} />
-        </section>
+        rfq.source.document && !rfq.sourceText ? (
+          <section className="grid gap-4">
+            <Notice tone="error" title="The document couldn't be read">
+              {/* Only the reader's own verdict is shown; provider errors stay in the logs. */}
+              {rfq.latestExtraction?.error?.startsWith("The document can't be read")
+                ? `${rfq.latestExtraction.error}.`
+                : "The AI service didn't respond."}{" "}
+              The file is saved:{" "}
+              <a href={`/rfqs/${rfq.id}/document`} target="_blank" rel="noopener" className="font-medium underline">
+                {rfq.source.document.fileName}
+              </a>
+              . Upload a sharper copy, or paste the text instead.
+            </Notice>
+            <NewRfq />
+          </section>
+        ) : (
+          <section className="grid gap-4">
+            <Notice tone="error" title="The details couldn't be extracted">
+              The original text is saved. Trying again creates a new RFQ from it.
+            </Notice>
+            <RfqForm initialText={rfq.sourceText} />
+          </section>
+        )
       ) : (
         rfq.status !== "extracting" && (
           <RfqReview rfq={rfq}>
@@ -76,6 +97,18 @@ function ConfirmedValues({ rfq }: { rfq: RfqDetail }) {
             Removed items the AI read: {removed.map((item) => item.description).join("; ")}
           </p>
         )}
+      </Section>
+
+      <Section title="Products">
+        <Suspense fallback={<Loading label="Loading products" />}>
+          <ProductMatching rfq={rfq} />
+        </Suspense>
+      </Section>
+
+      <Section title="Quote">
+        <Suspense fallback={<Loading label="Loading quote" />}>
+          <RfqQuote rfq={rfq} />
+        </Suspense>
       </Section>
 
       <Section title="Details">

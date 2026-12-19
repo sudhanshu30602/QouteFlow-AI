@@ -128,3 +128,6 @@
     @apply font-sans;
   }
 }
+/* Chart series colour: validated slot 1 of the dataviz reference palette, per mode. */
+:root { --series-1: #257de0; }
+.dark { --series-1: #338ced; }
