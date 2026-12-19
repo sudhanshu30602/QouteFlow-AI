@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { api } from "./client";
-import type { Me, Product, ProductList, RfqDetail, RfqList, RfqMatches } from "./types";
+import type { Me, Product, ProductList, QuoteDetail, QuoteSummary, RfqDetail, RfqList, RfqMatches, Settings } from "./types";
 
 /** Deduplicated within one request. */
 export const getMe = cache(() => api<Me>("/v1/me"));
@@ -24,3 +24,11 @@ export const getProducts = ({ q, after, active, limit = 25 }: { q?: string; afte
       ...(active !== undefined && { active: String(active) }),
     })}`,
   );
+
+export const getSettings = () => api<Settings>("/v1/settings");
+
+export const getQuotes = (rfqId?: string) =>
+  api<{ items: QuoteSummary[] }>(`/v1/quotes${rfqId ? `?${new URLSearchParams({ rfqId })}` : ""}`);
+
+export const getQuote = (id: string, version?: number) =>
+  api<QuoteDetail>(`/v1/quotes/${encodeURIComponent(id)}${version ? `?version=${version}` : ""}`);

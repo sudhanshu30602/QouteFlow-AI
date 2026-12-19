@@ -19,6 +19,12 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
             <Link href="/products" className="hover:underline">
               Products
             </Link>
+            <Link href="/quotes" className="hover:underline">
+              Quotes
+            </Link>
+            <Link href="/settings" className="hover:underline">
+              Settings
+            </Link>
           </nav>
           <span className="min-w-0 flex-1 truncate text-right text-sm text-muted-foreground">
             <Suspense>

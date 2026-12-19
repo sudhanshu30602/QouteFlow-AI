@@ -1,0 +1,122 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { buttonVariants } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
+import { Loading } from "@/components/ui/skeleton";
+import { pdfUrl } from "@/features/quotes/format";
+import { NewVersionButton } from "@/features/quotes/new-version-button";
+import { QuoteBuilder } from "@/features/quotes/quote-builder";
+import { QuoteStatusBadge } from "@/features/quotes/status-badge";
+import { QuoteView } from "@/features/quotes/quote-view";
+import { formatDateTime } from "@/features/rfqs/format";
+import { attempt } from "@/lib/api/client";
+import { getQuote, getSettings } from "@/lib/api/queries";
+import { cn } from "@/lib/utils";
+
+export const metadata: Metadata = { title: "Quote" };
+
+export default function QuotePage({ params, searchParams }: PageProps<"/quotes/[id]">) {
+  return (
+    <>
+      <Link href="/quotes" className="mb-6 inline-block text-sm text-muted-foreground hover:text-foreground">
+        ← All quotes
+      </Link>
+      <Suspense fallback={<Loading label="Loading quote" />}>
+        <Quote params={params} searchParams={searchParams} />
+      </Suspense>
+    </>
+  );
+}
+
+async function Quote({ params, searchParams }: Pick<PageProps<"/quotes/[id]">, "params" | "searchParams">) {
+  const { id } = await params;
+  const raw = (await searchParams).version;
+  const version = typeof raw === "string" && /^\d{1,6}$/.test(raw) ? Number(raw) : undefined;
+  const [{ data: quote, error }, settings] = await Promise.all([attempt(getQuote(id, version)), attempt(getSettings())]);
+  if (error?.status === 404 || error?.code === "VALIDATION_ERROR") notFound();
+  if (error) return <Notice tone="error">{error.message}</Notice>;
+
+  const v = quote.current;
+  const latest = quote.versions.at(-1)!;
+  const isLatest = v.version === latest.version;
+  const editable = isLatest && v.status === "draft";
+
+  return (
+    <div className="grid gap-8">
+      <header className="grid gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {quote.number} · {v.customer.name ?? "Unknown customer"}
+          </h1>
+          <QuoteStatusBadge status={v.status} />
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Version {v.version} · {v.status === "issued" && v.issuedAt ? `Issued ${formatDateTime(v.issuedAt)}` : `Last saved ${formatDateTime(v.updatedAt)}`}
+          {" · "}
+          <Link href={`/rfqs/${quote.rfqId}`} className="underline">
+            Open RFQ
+          </Link>
+        </p>
+        {quote.versions.length > 1 && (
+          <nav aria-label="Versions" className="flex flex-wrap gap-1.5">
+            {quote.versions.map((x) => (
+              <Link
+                key={x.version}
+                href={`/quotes/${quote.id}?version=${x.version}`}
+                aria-current={x.version === v.version ? "page" : undefined}
+                className={cn(buttonVariants({ variant: x.version === v.version ? "secondary" : "ghost", size: "sm" }))}
+              >
+                v{x.version} {x.status === "draft" ? "(draft)" : ""}
+              </Link>
+            ))}
+          </nav>
+        )}
+      </header>
+
+      {!isLatest && (
+        <Notice tone="info">
+          This is an older version, kept as it was issued.{" "}
+          <Link href={`/quotes/${quote.id}`} className="font-medium underline">
+            See the latest
+          </Link>
+        </Notice>
+      )}
+      {editable && quote.openQuestions.length > 0 && (
+        <Notice tone="warning" title="The RFQ still has open questions for the customer">
+          <ul className="mt-1 list-disc pl-5">
+            {quote.openQuestions.map((q) => (
+              <li key={q}>{q}</li>
+            ))}
+          </ul>
+        </Notice>
+      )}
+
+      {editable ? (
+        <QuoteBuilder key={v.updatedAt} quote={quote} defaultTaxRate={settings.data?.defaultTaxRate ?? 0} />
+      ) : (
+        <>
+          <QuoteView quote={quote} />
+          {isLatest && <NewVersionButton quoteId={quote.id} />}
+        </>
+      )}
+
+      <section className="grid gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-base font-semibold">Document</h2>
+          <a href={pdfUrl(quote.id, v.version)} download className={buttonVariants({ variant: "outline" })}>
+            Download PDF
+          </a>
+        </div>
+        {editable && <p className="text-sm text-muted-foreground">Shows the last saved draft, marked DRAFT. Save to update it.</p>}
+        <iframe
+          key={v.updatedAt}
+          title={`${quote.number} version ${v.version} PDF`}
+          src={pdfUrl(quote.id, v.version)}
+          className="h-[48rem] w-full rounded-lg border bg-muted/30"
+        />
+      </section>
+    </div>
+  );
+}

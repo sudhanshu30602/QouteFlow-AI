@@ -131,3 +131,121 @@ export interface RfqMatches {
   /** New products that search finds by words only, for a few minutes. */
   productsNotIndexed: number;
 }
+
+export interface Settings {
+  /** Currency of new quotes. Quotes can't be created until it is set. */
+  currency: string | null;
+  defaultTaxRate: number;
+  /** Members may discount lines up to this %; owners may give more. */
+  maxDiscountPercent: number;
+  quoteValidityDays: number;
+  legalName: string | null;
+  address: string | null;
+  email: string | null;
+  phone: string | null;
+  taxId: string | null;
+}
+
+export interface Party {
+  name: string | null;
+  contactName?: string | null;
+  address: string | null;
+  email: string | null;
+  phone: string | null;
+  taxId?: string | null;
+}
+
+export interface LineAmounts {
+  gross: number | null;
+  discount: number | null;
+  net: number | null;
+  tax: number | null;
+  /** net + tax; null while the line has no unit price. */
+  total: number | null;
+}
+
+export interface QuoteLineInput {
+  rfqItemId: string | null;
+  productId: string | null;
+  sku: string | null;
+  description: string;
+  unit: string;
+  quantity: number;
+  /** null = not priced yet. */
+  unitPrice: number | null;
+  discountPercent: number;
+  taxRate: number;
+}
+
+export interface QuoteLine extends QuoteLineInput, LineAmounts {
+  id: string;
+}
+
+export interface ChargeInput {
+  label: string;
+  amount: number;
+  taxRate: number;
+}
+
+export interface Totals {
+  subtotal: number;
+  discountTotal: number;
+  chargesTotal: number;
+  taxTotal: number;
+  grandTotal: number;
+  /** Lines without a unit price, left out of the totals. */
+  unpricedLines: number;
+}
+
+export type QuoteStatus = "draft" | "issued";
+
+export interface QuoteVersion {
+  version: number;
+  /** Issued versions never change; edits go into a new version. */
+  status: QuoteStatus;
+  currency: string;
+  pricingRules: { version: string; currency: string; minorDigits: number; rounding: string; maxDiscountPercent: number };
+  customer: Party;
+  /** Copied from settings when issued; null while draft. */
+  seller: Party | null;
+  validUntil: string | null;
+  deliveryEstimate: string | null;
+  paymentTerms: string | null;
+  notes: string | null;
+  exclusions: string | null;
+  lines: QuoteLine[];
+  charges: (ChargeInput & { tax: number; total: number })[];
+  totals: Totals;
+  issuedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface QuoteDetail {
+  id: string;
+  number: string;
+  rfqId: string;
+  versions: { version: number; status: QuoteStatus; grandTotal: number; issuedAt: string | null }[];
+  current: QuoteVersion;
+  /** The RFQ's unanswered questions for the customer. */
+  openQuestions: string[];
+  createdAt: string;
+}
+
+export interface QuoteSummary {
+  id: string;
+  number: string;
+  rfqId: string;
+  customerCompany: string | null;
+  version: number;
+  status: QuoteStatus;
+  currency: string;
+  grandTotal: number;
+  updatedAt: string;
+}
+
+export interface PricePreview {
+  lines: LineAmounts[];
+  charges: { tax: number; total: number }[];
+  totals: Totals;
+}

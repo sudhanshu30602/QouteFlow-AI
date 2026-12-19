@@ -1,0 +1,7 @@
+/** Amount in the quote's currency, with the currency's own number of decimals. */
+export function formatMoney(amount: number | null, currency: string, digits: number) {
+  if (amount === null) return "not priced";
+  return `${currency} ${amount.toLocaleString("en", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+}
+
+export const pdfUrl = (quoteId: string, version: number) => `/quotes/${quoteId}/versions/${version}/pdf`;

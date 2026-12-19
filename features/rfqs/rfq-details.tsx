@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { Notice } from "@/components/ui/notice";
 import { Loading } from "@/components/ui/skeleton";
 import { ProductMatching } from "@/features/matching/product-matching";
+import { RfqQuote } from "@/features/quotes/rfq-quote";
 import type { RfqDetail, RfqItemValues } from "@/lib/api/types";
 import { formatDate, formatDateTime, formatNumber, sameText } from "./format";
 import { AiRead, EditedTag } from "./edited";
@@ -83,6 +84,12 @@ function ConfirmedValues({ rfq }: { rfq: RfqDetail }) {
       <Section title="Products">
         <Suspense fallback={<Loading label="Loading products" />}>
           <ProductMatching rfq={rfq} />
+        </Suspense>
+      </Section>
+
+      <Section title="Quote">
+        <Suspense fallback={<Loading label="Loading quote" />}>
+          <RfqQuote rfq={rfq} />
         </Suspense>
       </Section>
 

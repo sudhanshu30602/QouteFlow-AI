@@ -31,11 +31,8 @@ function apiUrl(path: string): string {
   return new URL(path, base).href;
 }
 
-/**
- * Calls the backend as the signed-in user. The backend verifies the token and
- * decides what the user may see; nothing here is an authorization check.
- */
-export async function api<T>(path: string, init?: { method: "POST" | "PUT"; body: unknown }): Promise<T> {
+/** Sends a request to the backend with the signed-in user's token. */
+async function backendFetch(path: string, init?: { method: "POST" | "PUT"; body: unknown }): Promise<Response> {
   const cookieStore = await cookies();
   // Supabase compares the token expiry with the clock as soon as the client is created,
   // which can't be prerendered. Must come after cookies() and before createClient().
@@ -44,9 +41,8 @@ export async function api<T>(path: string, init?: { method: "POST" | "PUT"; body
   const { data } = await supabase.auth.getSession();
   if (!data.session) redirect("/login");
 
-  let res: Response;
   try {
-    res = await fetch(apiUrl(path), {
+    return await fetch(apiUrl(path), {
       method: init?.method ?? "GET",
       headers: {
         authorization: `Bearer ${data.session.access_token}`,
@@ -59,11 +55,30 @@ export async function api<T>(path: string, init?: { method: "POST" | "PUT"; body
     console.error("Backend request failed:", path, err);
     throw new ApiError(503, "BACKEND_UNREACHABLE", "The QuoteFlow server isn't responding. Try again in a moment.");
   }
+}
 
+/** A binary download (e.g. a PDF), passed through as the backend sent it. */
+export async function apiFile(path: string): Promise<Response> {
+  const res = await backendFetch(path);
+  return res.ok ? res : failure(path, res);
+}
+
+/**
+ * Calls the backend as the signed-in user. The backend verifies the token and
+ * decides what the user may see; nothing here is an authorization check.
+ */
+export async function api<T>(path: string, init?: { method: "POST" | "PUT"; body: unknown }): Promise<T> {
+  const res = await backendFetch(path, init);
+  if (res.ok) return (await res.json().catch(() => null)) as T;
+  return failure(path, res);
+}
+
+/** Turns an error response into an ApiError (or a redirect). */
+async function failure(path: string, res: Response): Promise<never> {
   const body = await res.json().catch(() => null);
-  if (res.ok) return body as T;
-
   const error = body?.error ?? {};
+  // Usually a list of problems; some errors carry an object instead.
+  const details: { message?: string }[] = Array.isArray(error.details) ? error.details : [];
   if (error.code === "NO_ORGANIZATION") redirect("/welcome");
   if (res.status === 401) {
     throw new ApiError(401, error.code ?? "UNAUTHORIZED", "Your session is no longer valid. Sign out and sign in again.");
@@ -76,9 +91,9 @@ export async function api<T>(path: string, init?: { method: "POST" | "PUT"; body
     res.status,
     error.code ?? "UNKNOWN",
     // Validation details name the actual problem; the top-level message is generic.
-    error.details?.[0]?.message ?? error.message ?? "The request failed.",
+    details[0]?.message ?? error.message ?? "The request failed.",
     error.rfqId,
-    (error.details ?? []).flatMap((d: { message?: string }) => d.message ?? []),
+    details.flatMap((d) => d.message ?? []),
   );
 }
 
