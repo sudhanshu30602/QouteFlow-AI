@@ -3,7 +3,7 @@
 > Maintained by **Jr**. Updated after every task. Spec: `PROJECT_MASTER_QuoteFlow_AI.md`.
 
 ## Current focus
-**Works:** sign in → paste RFQ → extract → review → confirm → match to catalogue products → build quote → issue → PDF → new versions. **Next:** portfolio polish (README, architecture, eval table), then approvals (F14) or sending (F16).
+**Works:** sign in → paste RFQ → extract → review → confirm → match to catalogue products → build quote → issue → PDF → new versions. **Next:** hosted demo + browser tests in CI, then approvals (F14) or sending (F16).
 
 The extraction engine, evals and their results live in the backend repo (`quoteflow-ai-backend`): `src/extraction/`, `evals/`. The frontend never calls the AI provider. Removed from here on 2026-12-15; git history keeps them.
 
@@ -24,6 +24,7 @@ T1–T8 done and merged (PR #1): zod schema, Gemini extractor, 8-case eval set, 
 | 9 | Workspace settings: currency, default tax, member discount limit, validity, seller details (F12) | ✅ Done | `features/settings`, `/settings` (branch `feat/pricing-quotes`) |
 | 10 | Quote builder: create from RFQ, edit lines/charges/terms, totals from the server while typing, issue, versions (F13) | ✅ Done · browser test passed end to end (fake auth, fake AI) | `features/quotes`, `/quotes`, `/quotes/[id]` (branch `feat/pricing-quotes`) |
 | 11 | Quote PDF: in-page preview and download, same file from the backend (F15) | ✅ Done | `/quotes/[id]/versions/[version]/pdf` route (branch `feat/pricing-quotes`) |
+| 12 | Portfolio docs: README (problem, flow, architecture diagram, AI design, eval results, limits), DEMO.md walkthrough, screenshots | ✅ Done | `README.md`, `DEMO.md`, `docs/screenshots/` (branch `feat/pricing-quotes`) |
 
 **Decisions (2026-12-14):** backend = **separate TypeScript project** (reuses Step 0 code); DB = **Supabase Postgres** (+ pgvector, storage later). **Node 22 required** (supabase-js needs native WebSocket; `.nvmrc`).
 
