@@ -80,6 +80,7 @@ async function failure(path: string, res: Response): Promise<never> {
   // Usually a list of problems; some errors carry an object instead.
   const details: { message?: string }[] = Array.isArray(error.details) ? error.details : [];
   if (error.code === "NO_ORGANIZATION") redirect("/welcome");
+  if (error.code === "ACCESS_TURNED_OFF") redirect("/no-access");
   if (res.status === 401) {
     throw new ApiError(401, error.code ?? "UNAUTHORIZED", "Your session is no longer valid. Sign out and sign in again.");
   }

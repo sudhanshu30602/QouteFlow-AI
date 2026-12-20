@@ -5,6 +5,7 @@ import { Notice } from "@/components/ui/notice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WorkspaceForm } from "@/features/auth/forms";
 import { SignOutButton } from "@/features/auth/sign-out-button";
+import { Invitations } from "@/features/team/invitations";
 import { attempt } from "@/lib/api/client";
 import { getMe } from "@/lib/api/queries";
 
@@ -28,6 +29,11 @@ export default function WelcomePage() {
 async function Workspace() {
   const { data: me, error } = await attempt(getMe());
   if (error) return <Notice tone="error">{error.message}</Notice>;
-  if (me.membership) redirect("/rfqs");
-  return <WorkspaceForm />;
+  if (me.membership) redirect(me.membership.deactivated ? "/no-access" : "/rfqs");
+  return (
+    <>
+      {me.invitations.length > 0 && <Invitations invitations={me.invitations} />}
+      <WorkspaceForm />
+    </>
+  );
 }

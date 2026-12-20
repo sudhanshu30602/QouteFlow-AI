@@ -69,3 +69,28 @@ export async function newVersion(id: string): Promise<ActionError | undefined> {
   if (error) return { error: error.message, code: error.code };
   redirect(`/quotes/${id}`);
 }
+
+export async function submitForApproval(id: string, updatedAt: string): Promise<ActionError | undefined> {
+  const { error } = await attempt(api<QuoteDetail>(quoteUrl(id, "/submit"), { method: "POST", body: { updatedAt } }));
+  if (error) {
+    return error.details.length > 1
+      ? { error: "Finish the quote before asking for approval:", problems: error.details, code: error.code }
+      : { error: error.message, code: error.code };
+  }
+  refresh();
+}
+
+export async function decideApproval(
+  id: string,
+  body: { decision: "approve" | "reject" | "request_changes"; comment: string | null; updatedAt: string },
+): Promise<ActionError | undefined> {
+  const { error } = await attempt(api<QuoteDetail>(quoteUrl(id, "/decision"), { method: "POST", body }));
+  if (error) return { error: error.message, code: error.code };
+  refresh();
+}
+
+export async function reopenQuote(id: string, updatedAt: string): Promise<ActionError | undefined> {
+  const { error } = await attempt(api<QuoteDetail>(quoteUrl(id, "/reopen"), { method: "POST", body: { updatedAt } }));
+  if (error) return { error: error.message, code: error.code };
+  refresh();
+}

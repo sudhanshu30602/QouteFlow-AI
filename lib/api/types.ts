@@ -2,16 +2,47 @@
 
 export type RfqStatus = "extracting" | "extracted" | "extraction_failed" | "reviewed";
 
+export type Role = "owner" | "admin" | "sales_manager" | "sales_rep" | "procurement" | "approver" | "viewer";
+
+export type Permission =
+  | "manageTeam" | "manageSettings" | "editRfqs" | "editCatalogue" | "matchProducts" | "editQuotes" | "approveQuotes";
+
 export interface Membership {
-  role: "owner" | "member";
+  role: Role;
+  /** What this role may do. The backend enforces it; the app only hides controls. */
+  permissions: Permission[];
+  /** Access turned off by an admin. */
+  deactivated: boolean;
+  organization: { id: string; name: string };
+}
+
+export interface PendingInvitation {
+  id: string;
+  role: Role;
   organization: { id: string; name: string };
 }
 
 export interface Me {
   id: string;
   email: string | null;
-  /** null until the user creates an organization. */
+  /** null until the user creates or joins an organization. */
   membership: Membership | null;
+  /** Open invitations for this email, while not in an organization. */
+  invitations: PendingInvitation[];
+}
+
+export interface TeamMember {
+  userId: string;
+  email: string | null;
+  role: Role;
+  deactivated: boolean;
+  isYou: boolean;
+  joinedAt: string;
+}
+
+export interface Team {
+  members: TeamMember[];
+  invitations: { id: string; email: string; role: Role; createdAt: string }[];
 }
 
 export interface RfqSummary {
@@ -150,9 +181,11 @@ export interface Settings {
   /** Currency of new quotes. Quotes can't be created until it is set. */
   currency: string | null;
   defaultTaxRate: number;
-  /** Members may discount lines up to this %; owners may give more. */
+  /** Line discounts above this % need approval. */
   maxDiscountPercent: number;
   quoteValidityDays: number;
+  /** Quotes with a grand total at or above this need approval; null = no value limit. */
+  approvalThreshold: number | null;
   legalName: string | null;
   address: string | null;
   email: string | null;
@@ -211,7 +244,31 @@ export interface Totals {
   unpricedLines: number;
 }
 
-export type QuoteStatus = "draft" | "issued";
+export type QuoteStatus = "draft" | "pending_approval" | "approved" | "issued";
+
+export interface ApprovalStep {
+  action: "submitted" | "approved" | "rejected" | "changes_requested" | "reopened";
+  comment: string | null;
+  /** Email of the person. */
+  by: string | null;
+  byUserId: string;
+  /** The version's total at that moment. */
+  grandTotal: number;
+  at: string;
+}
+
+export interface ApprovalQueueItem {
+  quoteId: string;
+  number: string;
+  customerCompany: string | null;
+  version: number;
+  currency: string;
+  grandTotal: number;
+  reasons: string[];
+  submittedAt: string;
+  submittedBy: string | null;
+  submittedByUserId: string | null;
+}
 
 export interface QuoteVersion {
   version: number;
@@ -230,6 +287,11 @@ export interface QuoteVersion {
   lines: QuoteLine[];
   charges: (ChargeInput & { tax: number; total: number })[];
   totals: Totals;
+  approval: {
+    /** Why approval is needed; empty = not needed. Drafts: evaluated now; others: as decided at submission. */
+    reasons: string[];
+    history: ApprovalStep[];
+  };
   issuedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -262,6 +324,8 @@ export interface PricePreview {
   lines: LineAmounts[];
   charges: { tax: number; total: number }[];
   totals: Totals;
+  /** Why these values would need approval; empty = they wouldn't. */
+  approvalReasons: string[];
 }
 
 export interface AiStep {

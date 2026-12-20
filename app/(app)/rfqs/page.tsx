@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { IfCan } from "@/components/if-can";
 import Link from "next/link";
 import { Suspense } from "react";
 import { buttonVariants } from "@/components/ui/button";
@@ -16,9 +17,11 @@ export default function RfqsPage({ searchParams }: PageProps<"/rfqs">) {
     <>
       <div className="mb-6 flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">RFQs</h1>
-        <Link href="/rfqs/new" className={buttonVariants({ size: "lg" })}>
-          New RFQ
-        </Link>
+        <IfCan permission="editRfqs">
+          <Link href="/rfqs/new" className={buttonVariants({ size: "lg" })}>
+            New RFQ
+          </Link>
+        </IfCan>
       </div>
       <Suspense fallback={<Skeleton className="h-64" />}>
         <List searchParams={searchParams} />

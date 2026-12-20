@@ -6,13 +6,14 @@ import { buttonVariants } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { Loading } from "@/components/ui/skeleton";
 import { pdfUrl } from "@/features/quotes/format";
+import { ApprovalHistory, ApprovalPanel } from "@/features/quotes/approval-panel";
 import { NewVersionButton } from "@/features/quotes/new-version-button";
 import { QuoteBuilder } from "@/features/quotes/quote-builder";
 import { QuoteStatusBadge } from "@/features/quotes/status-badge";
 import { QuoteView } from "@/features/quotes/quote-view";
 import { formatDateTime } from "@/features/rfqs/format";
 import { attempt } from "@/lib/api/client";
-import { getQuote, getSettings } from "@/lib/api/queries";
+import { getMe, getQuote, getSettings } from "@/lib/api/queries";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Quote" };
@@ -34,14 +35,20 @@ async function Quote({ params, searchParams }: Pick<PageProps<"/quotes/[id]">, "
   const { id } = await params;
   const raw = (await searchParams).version;
   const version = typeof raw === "string" && /^\d{1,6}$/.test(raw) ? Number(raw) : undefined;
-  const [{ data: quote, error }, settings] = await Promise.all([attempt(getQuote(id, version)), attempt(getSettings())]);
+  const [{ data: quote, error }, settings, { data: me }] = await Promise.all([
+    attempt(getQuote(id, version)),
+    attempt(getSettings()),
+    attempt(getMe()),
+  ]);
   if (error?.status === 404 || error?.code === "VALIDATION_ERROR") notFound();
   if (error) return <Notice tone="error">{error.message}</Notice>;
 
   const v = quote.current;
   const latest = quote.versions.at(-1)!;
   const isLatest = v.version === latest.version;
-  const editable = isLatest && v.status === "draft";
+  const can = new Set(me?.membership?.permissions ?? []);
+  const canEdit = can.has("editQuotes");
+  const editable = isLatest && v.status === "draft" && canEdit;
 
   return (
     <div className="grid gap-8">
@@ -68,7 +75,7 @@ async function Quote({ params, searchParams }: Pick<PageProps<"/quotes/[id]">, "
                 aria-current={x.version === v.version ? "page" : undefined}
                 className={cn(buttonVariants({ variant: x.version === v.version ? "secondary" : "ghost", size: "sm" }))}
               >
-                v{x.version} {x.status === "draft" ? "(draft)" : ""}
+                v{x.version} {x.status === "issued" ? "" : x.status === "draft" ? "(draft)" : x.status === "approved" ? "(approved)" : "(waiting)"}
               </Link>
             ))}
           </nav>
@@ -77,7 +84,7 @@ async function Quote({ params, searchParams }: Pick<PageProps<"/quotes/[id]">, "
 
       {!isLatest && (
         <Notice tone="info">
-          This is an older version, kept as it was issued.{" "}
+          This is an older version, kept as it was.{" "}
           <Link href={`/quotes/${quote.id}`} className="font-medium underline">
             See the latest
           </Link>
@@ -97,8 +104,27 @@ async function Quote({ params, searchParams }: Pick<PageProps<"/quotes/[id]">, "
         <QuoteBuilder key={v.updatedAt} quote={quote} defaultTaxRate={settings.data?.defaultTaxRate ?? 0} />
       ) : (
         <>
+          {isLatest && (v.status === "pending_approval" || v.status === "approved") && (
+            <ApprovalPanel
+              key={v.updatedAt}
+              quote={quote}
+              canEdit={canEdit}
+              canApprove={can.has("approveQuotes")}
+              myUserId={me?.id ?? ""}
+              isOwner={me?.membership?.role === "owner"}
+            />
+          )}
           <QuoteView quote={quote} />
-          {isLatest && <NewVersionButton quoteId={quote.id} />}
+          {v.status === "issued" && v.approval.history.length > 0 && (
+            <section className="grid gap-3">
+              <h2 className="text-base font-semibold">Approval</h2>
+              <ApprovalHistory steps={v.approval.history} currency={v.currency} digits={v.pricingRules.minorDigits} />
+            </section>
+          )}
+          {isLatest && v.status === "issued" && canEdit && <NewVersionButton quoteId={quote.id} />}
+          {isLatest && v.status === "draft" && !canEdit && (
+            <p className="text-sm text-muted-foreground">This draft is being prepared. Your role can see it but not change it.</p>
+          )}
         </>
       )}
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { IfCan } from "@/components/if-can";
 import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -20,6 +21,7 @@ export default function ProductsPage({ searchParams }: PageProps<"/products">) {
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">Products</h1>
+        <IfCan permission="editCatalogue">
         <div className="flex gap-2">
           <Link href="/products/import" className={buttonVariants({ variant: "outline", size: "lg" })}>
             Import CSV
@@ -28,6 +30,7 @@ export default function ProductsPage({ searchParams }: PageProps<"/products">) {
             Add product
           </Link>
         </div>
+        </IfCan>
       </div>
       <Suspense fallback={<Skeleton className="h-64" />}>
         <Catalogue searchParams={searchParams} />

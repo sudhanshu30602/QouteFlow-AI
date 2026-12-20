@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { SignOutButton } from "@/features/auth/sign-out-button";
 import { attempt } from "@/lib/api/client";
-import { getMe } from "@/lib/api/queries";
+import { getApprovals, getMe } from "@/lib/api/queries";
+import { ROLE_INFO } from "@/features/team/roles";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
@@ -12,23 +13,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           <Link href="/rfqs" className="text-sm font-semibold tracking-tight">
             QuoteFlow
           </Link>
-          <nav aria-label="Main" className="flex gap-3 text-sm">
-            <Link href="/rfqs" className="hover:underline">
-              RFQs
-            </Link>
-            <Link href="/products" className="hover:underline">
-              Products
-            </Link>
-            <Link href="/quotes" className="hover:underline">
-              Quotes
-            </Link>
-            <Link href="/ai-usage" className="hover:underline">
-              AI usage
-            </Link>
-            <Link href="/settings" className="hover:underline">
-              Settings
-            </Link>
-          </nav>
+          <Suspense fallback={<nav aria-label="Main" className="flex gap-3 text-sm" />}>
+            <MainNav />
+          </Suspense>
           <span className="min-w-0 flex-1 truncate text-right text-sm text-muted-foreground">
             <Suspense>
               <WorkspaceName />
@@ -44,5 +31,34 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
 
 async function WorkspaceName() {
   const { data: me } = await attempt(getMe());
-  return me?.membership?.organization.name ?? null; // pages report errors themselves
+  const m = me?.membership;
+  if (!m) return null; // pages report errors themselves
+  return `${m.organization.name} · ${ROLE_INFO[m.role].label}`;
+}
+
+/** Links follow the member's role; the backend refuses anything the role can't do anyway. */
+async function MainNav() {
+  const { data: me } = await attempt(getMe());
+  const can = new Set(me?.membership?.permissions ?? []);
+  const pending = can.has("approveQuotes") ? ((await attempt(getApprovals())).data?.items.length ?? 0) : 0;
+  const links: [string, string, boolean][] = [
+    ["/rfqs", "RFQs", true],
+    ["/products", "Products", true],
+    ["/quotes", "Quotes", true],
+    ["/approvals", pending ? `Approvals (${pending})` : "Approvals", can.has("approveQuotes")],
+    ["/ai-usage", "AI usage", true],
+    ["/team", "Team", true],
+    ["/settings", "Settings", can.has("manageSettings")],
+  ];
+  return (
+    <nav aria-label="Main" className="flex gap-3 text-sm">
+      {links
+        .filter(([, , show]) => show)
+        .map(([href, label]) => (
+          <Link key={href} href={href} className="hover:underline">
+            {label}
+          </Link>
+        ))}
+    </nav>
+  );
 }

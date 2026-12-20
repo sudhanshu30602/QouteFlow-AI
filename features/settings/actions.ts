@@ -17,6 +17,7 @@ export async function saveSettings(_prev: SettingsState, form: FormData): Promis
     defaultTaxRate: Number(field(form, "defaultTaxRate") || 0),
     maxDiscountPercent: Number(field(form, "maxDiscountPercent") || 0),
     quoteValidityDays: Number(field(form, "quoteValidityDays") || 0),
+    approvalThreshold: field(form, "approvalThreshold") ? Number(field(form, "approvalThreshold").replace(/,/g, "")) : null,
     legalName: field(form, "legalName") || null,
     address: field(form, "address") || null,
     email: field(form, "email") || null,
@@ -25,7 +26,7 @@ export async function saveSettings(_prev: SettingsState, form: FormData): Promis
   };
   const { error } = await attempt(api<Settings>("/v1/settings", { method: "PUT", body }));
   if (error) {
-    return { error: error.code === "FORBIDDEN" ? "Only the workspace owner can change settings." : error.message };
+    return { error: error.code === "FORBIDDEN" ? "Only owners and admins can change settings." : error.message };
   }
   refresh();
   return { saved: true };
