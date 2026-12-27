@@ -3,7 +3,7 @@
 > Maintained by **Jr**. Updated after every task. Spec: `PROJECT_MASTER_QuoteFlow_AI.md`.
 
 ## Current focus
-**Works:** sign in → paste or upload RFQ → extract → link to a customer → assign an owner, priority and due date → review → confirm → match products → build quote → approval when the rules require it → issue → PDF → email it to the customer → new versions → close as won or lost. Customers with history, team roles and invitations. **Next:** follow-ups and activity history (F17, F20).
+**Works:** sign in → paste or upload RFQ → extract → link to a customer → assign an owner, priority and due date → review → confirm → match products → build quote → approval when the rules require it → issue → PDF → email it to the customer → plan follow-ups and keep a timeline → new versions → close as won or lost. Customers with history, team roles and invitations. **Next:** activity history and notifications (F20, F18).
 
 The extraction engine, evals and their results live in the backend repo (`quoteflow-ai-backend`): `src/extraction/`, `evals/`. The frontend never calls the AI provider. Removed from here on 2026-12-15; git history keeps them.
 
@@ -32,6 +32,7 @@ T1–T8 done and merged (PR #1): zod schema, Gemini extractor, 8-case eval set, 
 | 17 | Customers: list with search and archived tab, add, edit, archive/restore, history of RFQs and quotes; link an RFQ from suggestions (same name or email), search or "add as new customer"; quotes print the customer's address and tax ID (F05) | ✅ Done · browser test passed (fake auth, fake AI) · backend migration `0008` applied 2026-12-27 | `/customers`, `features/customers/`, `features/customers/customer-picker.tsx` on the RFQ page (branch `feat/customers`) |
 | 18 | RFQ pipeline: owner, priority and due date on the RFQ; close as won/lost/cancelled/closed and reopen; list with Open/Closed/All views, search, filters and due-date order; closed RFQs and their quotes are read-only (F08) | ✅ Done · browser test passed (owner, sales rep, viewer; fake auth, fake AI) · backend migration `0009` applied 2026-12-27 | `features/rfqs/rfq-pipeline.tsx`, `pipeline-forms.tsx`, `rfq-filters.tsx`, `/rfqs` (branch `feat/rfq-pipeline`, on top of `feat/customers`) |
 | 19 | Sending quotes: write the email from a suggestion, confirm recipients, sender and PDF on a second step, send or record a clearly marked demo email, history per quote, retry a failed one (F16) | ✅ Done · browser test passed in demo and live mode with a fake email service · no real email sent yet (needs a Resend key in the backend) | `features/quotes/quote-sending.tsx`, `send-form.tsx`, on `/quotes/[id]` (branch `feat/send-quotes`) |
+| 20 | Follow-ups: page with overdue, today, upcoming and done, filter by person; plan, change, complete with a result and the next step, or cancel on each RFQ; timeline with notes, calls, meetings, messages and emails; own overdue count in the menu (F17) | ✅ Done · browser test passed as owner, sales rep and viewer · needs backend `feat/follow-ups` and migration `0011`, **not yet applied** to the QuoteFlow DB | `app/(app)/follow-ups/`, `features/followups/` (branch `feat/follow-ups`, on top of `feat/send-quotes`) |
 
 **Decisions (2026-12-14):** backend = **separate TypeScript project** (reuses Step 0 code); DB = **Supabase Postgres** (+ pgvector, storage later). **Node 22 required** (supabase-js needs native WebSocket; `.nvmrc`).
 
@@ -90,7 +91,6 @@ v2 rules: ambiguous numeric dates → null (never infer from country); team/depa
 - No cost or margin fields yet; roles now exist (F03), so they can be limited to managers when added.
 - Invitations send no email: the person signs up with the invited address. Accepting trusts the email in the Supabase token, so email confirmation must stay on in Supabase.
 - Outline-style links (e.g. "Import CSV") rendered without their border; fixed in `components/ui/button.tsx` (2026-12-22).
-- The top menu is wider than a phone screen, so pages scroll sideways on phones (seen 2026-12-27).
 - No password reset yet (part of F01). No automated UI tests in the repo yet.
 - An extraction that failed is retried as a new RFQ; the backend has no retry endpoint.
 - Signed-in pages must call `await io()` before creating the Supabase client (see `lib/api/client.ts`), or Next.js reports a `Date.now()` prerender error.

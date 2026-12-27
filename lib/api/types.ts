@@ -90,6 +90,8 @@ export interface RfqSummary extends RfqPlan {
   /** The customer record a person linked the RFQ to. */
   linkedCustomer: { id: string; name: string } | null;
   rfqReference: string | null;
+  /** Due date of the earliest open follow-up, YYYY-MM-DD. */
+  nextFollowUp: string | null;
   itemCount: number;
   confidence: number | null;
   injectionSuspected: boolean;
@@ -487,4 +489,49 @@ export interface CustomerDetail extends Customer {
     /** The RFQ's quote and its latest version. */
     quote: { id: string; number: string; version: number; status: QuoteStatus; currency: string; grandTotal: number } | null;
   }[];
+}
+
+export interface FollowUp {
+  id: string;
+  title: string;
+  /** YYYY-MM-DD */
+  dueDate: string;
+  status: "open" | "done" | "cancelled";
+  /** Open and past the due date (UTC). */
+  overdue: boolean;
+  /** `active` false: their access was turned off. */
+  assignee: { id: string; email: string | null; active: boolean };
+  result: string | null;
+  finishedAt: string | null;
+  finishedBy: string | null;
+  rfq: { id: string; customer: string | null; reference: string | null };
+  createdAt: string;
+}
+
+export interface FollowUpInput {
+  title: string;
+  dueDate: string;
+  assigneeId: string;
+}
+
+export interface FollowUpList {
+  items: FollowUp[];
+  nextCursor: string | null;
+  /** Open ones, for the same assignee. */
+  counts: { overdue: number; today: number; upcoming: number };
+}
+
+export type NoteKind = "note" | "call" | "meeting" | "message";
+
+export type TimelineEvent = { id: string; at: string; by: string | null } & (
+  | { type: "note"; kind: NoteKind; body: string }
+  | { type: "follow_up_done"; title: string; result: string | null }
+  | { type: "email"; status: QuoteEmail["status"]; to: string[]; subject: string; quoteId: string; version: number }
+);
+
+export interface Timeline {
+  /** Open ones, earliest due first. */
+  followUps: FollowUp[];
+  /** Newest first. */
+  events: TimelineEvent[];
 }

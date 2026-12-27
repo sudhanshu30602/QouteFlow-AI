@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { api } from "./client";
-import type { AiUsage, ApprovalQueueItem, CustomerDetail, CustomerList, Me, Permission, Team, Product, ProductList, QuoteDetail, QuoteEmails, QuoteSummary, RfqDetail, RfqList, RfqListQuery, RfqMatches, Settings } from "./types";
+import type { AiUsage, ApprovalQueueItem, CustomerDetail, CustomerList, FollowUpList, Me, Permission, Team, Product, ProductList, QuoteDetail, QuoteEmails, QuoteSummary, RfqDetail, RfqList, RfqListQuery, RfqMatches, Settings, Timeline } from "./types";
 
 /** Deduplicated within one request. */
 export const getMe = cache(() => api<Me>("/v1/me"));
@@ -48,6 +48,25 @@ export const getQuote = (id: string, version?: number) =>
   api<QuoteDetail>(`/v1/quotes/${encodeURIComponent(id)}${version ? `?version=${version}` : ""}`);
 
 export const getQuoteEmails = (id: string) => api<QuoteEmails>(`/v1/quotes/${encodeURIComponent(id)}/emails`);
+
+/** Deduplicated within one request: the RFQ page shows it in two places. */
+export const getTimeline = cache((rfqId: string) => api<Timeline>(`/v1/rfqs/${encodeURIComponent(rfqId)}/timeline`));
+
+export const getFollowUps = ({ view, assignee, cursor, limit = 25 }: {
+  view: "open" | "overdue" | "today" | "upcoming" | "done";
+  /** A member's user id or "me". */
+  assignee?: string;
+  cursor?: string;
+  limit?: number;
+}) =>
+  api<FollowUpList>(
+    `/v1/follow-ups?${new URLSearchParams({
+      limit: String(limit),
+      ...(view === "done" ? { state: "done" } : view !== "open" && { due: view }),
+      ...(assignee && { assignee }),
+      ...(cursor && { cursor }),
+    })}`,
+  );
 
 export const getAiUsage = (days: number) => api<AiUsage>(`/v1/ai-usage?days=${days}`);
 

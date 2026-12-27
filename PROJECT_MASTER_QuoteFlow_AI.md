@@ -1126,7 +1126,7 @@ integrated behavior have been checked.
   F14 Approval workflow              Verified                      both         Rules, decisions, history; 5 tests, browser test
   F15 Quotation document             Verified                      both         PDF from stored version; preview = download
   F16 Sending and communication      In progress                   both         Send, demo mode, history, safe retry; 15 tests, browser test (2026-12-27). Left: a real send with Resend, editable templates
-  F17 Follow-ups and pipeline        Not started                   —            
+  F17 Follow-ups and pipeline        In progress                   both         Follow-ups, overdue list, timeline; 6 backend tests, browser test (2026-12-27). Left: reminder alerts (with F18)
   F18 Notifications                  Not started                   —            
   F19 Reports and analytics          Not started                   —            AI usage page only; no sales reports
   F20 Audit trail                    Not started                   —            Approval and AI-run history only

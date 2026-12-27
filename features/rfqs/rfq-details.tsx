@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { Notice } from "@/components/ui/notice";
 import { Loading } from "@/components/ui/skeleton";
 import { ProductMatching } from "@/features/matching/product-matching";
+import { RfqFollowUps, RfqTimeline } from "@/features/followups/rfq-timeline";
 import { RfqCustomer } from "@/features/customers/rfq-customer";
 import { RfqQuote } from "@/features/quotes/rfq-quote";
 import type { RfqDetail, RfqItemValues } from "@/lib/api/types";
@@ -42,6 +43,13 @@ export function RfqDetails({ rfq }: { rfq: RfqDetail }) {
             <RfqPipeline rfq={rfq} />
           </Suspense>
         </div>
+        {!rfq.outcome && (
+          <div className="mt-4">
+            <Suspense fallback={<Loading label="Loading follow-ups" />}>
+              <RfqFollowUps rfqId={rfq.id} />
+            </Suspense>
+          </div>
+        )}
       </header>
 
       {rfq.injectionSuspected && (
@@ -91,6 +99,12 @@ export function RfqDetails({ rfq }: { rfq: RfqDetail }) {
           </RfqReview>
         )
       )}
+
+      <Section title="Timeline">
+        <Suspense fallback={<Loading label="Loading timeline" />}>
+          <RfqTimeline rfqId={rfq.id} />
+        </Suspense>
+      </Section>
     </div>
   );
 }

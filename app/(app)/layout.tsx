@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { SignOutButton } from "@/features/auth/sign-out-button";
 import { attempt } from "@/lib/api/client";
-import { getApprovals, getMe } from "@/lib/api/queries";
+import { getApprovals, getFollowUps, getMe } from "@/lib/api/queries";
 import { ROLE_INFO } from "@/features/team/roles";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
@@ -40,9 +40,15 @@ async function WorkspaceName() {
 async function MainNav() {
   const { data: me } = await attempt(getMe());
   const can = new Set(me?.membership?.permissions ?? []);
-  const pending = can.has("approveQuotes") ? ((await attempt(getApprovals())).data?.items.length ?? 0) : 0;
+  const [approvals, mine] = await Promise.all([
+    can.has("approveQuotes") ? attempt(getApprovals()) : null,
+    can.has("editRfqs") ? attempt(getFollowUps({ view: "overdue", assignee: "me", limit: 1 })) : null,
+  ]);
+  const pending = approvals?.data?.items.length ?? 0;
+  const overdue = mine?.data?.counts.overdue ?? 0;
   const links: [string, string, boolean][] = [
     ["/rfqs", "RFQs", true],
+    ["/follow-ups", overdue ? `Follow-ups (${overdue} overdue)` : "Follow-ups", true],
     ["/customers", "Customers", true],
     ["/products", "Products", true],
     ["/quotes", "Quotes", true],
@@ -52,7 +58,8 @@ async function MainNav() {
     ["/settings", "Settings", can.has("manageSettings")],
   ];
   return (
-    <nav aria-label="Main" className="flex gap-3 text-sm">
+    // Scrolls inside the header on narrow screens, so the page itself never gets wider than the screen.
+    <nav aria-label="Main" className="flex min-w-0 gap-3 overflow-x-auto py-2 text-sm whitespace-nowrap">
       {links
         .filter(([, , show]) => show)
         .map(([href, label]) => (
