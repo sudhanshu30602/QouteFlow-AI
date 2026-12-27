@@ -1125,7 +1125,7 @@ integrated behavior have been checked.
   F13 Quotation builder              Verified                      both         Versions, server totals; browser test end to end
   F14 Approval workflow              Verified                      both         Rules, decisions, history; 5 tests, browser test
   F15 Quotation document             Verified                      both         PDF from stored version; preview = download
-  F16 Sending and communication      Not started                   —            
+  F16 Sending and communication      In progress                   both         Send, demo mode, history, safe retry; 15 tests, browser test (2026-12-27). Left: a real send with Resend, editable templates
   F17 Follow-ups and pipeline        Not started                   —            
   F18 Notifications                  Not started                   —            
   F19 Reports and analytics          Not started                   —            AI usage page only; no sales reports

@@ -369,6 +369,45 @@ export interface QuoteSummary {
   updatedAt: string;
 }
 
+export interface QuoteEmail {
+  id: string;
+  version: number;
+  /** "sent": the email service accepted it. "demo": no service is connected, nothing was sent. */
+  status: "sending" | "sent" | "demo" | "failed";
+  to: string[];
+  cc: string[];
+  subject: string;
+  message: string;
+  fileName: string;
+  error: string | null;
+  attempts: number;
+  by: string | null;
+  createdAt: string;
+  /** Only set when status is "sent". */
+  sentAt: string | null;
+}
+
+export interface QuoteEmails {
+  mode: "live" | "demo";
+  from: string | null;
+  replyTo: string | null;
+  /** Suggested email for the latest version; null while it can't be sent (see `blocked`). */
+  draft: { version: number; to: string[]; subject: string; message: string; fileName: string } | null;
+  blocked: string | null;
+  /** Newest first. */
+  items: QuoteEmail[];
+}
+
+export interface SendQuoteInput {
+  /** One per email: repeating it never sends twice. */
+  requestId: string;
+  version: number;
+  to: string[];
+  cc: string[];
+  subject: string;
+  message: string;
+}
+
 export interface PricePreview {
   lines: LineAmounts[];
   charges: { tax: number; total: number }[];
