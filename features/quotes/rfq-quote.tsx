@@ -10,12 +10,13 @@ import { QuoteStatusBadge } from "./status-badge";
 
 /** The RFQ's quote, or the button that creates it. */
 export async function RfqQuote({ rfq }: { rfq: RfqDetail }) {
-  if (rfq.status !== "reviewed") {
+  if (rfq.status !== "reviewed" && !rfq.outcome) {
     return <p className="text-sm text-muted-foreground">Confirm the details and choose products first.</p>;
   }
   const { data, error } = await attempt(getQuotes(rfq.id));
   if (error) return <Notice tone="error">{error.message}</Notice>;
   const quote = data.items[0];
+  if (!quote && rfq.outcome) return <p className="text-sm text-muted-foreground">No quote was created.</p>;
   if (!quote) {
     return (
       <IfCan permission="editQuotes">

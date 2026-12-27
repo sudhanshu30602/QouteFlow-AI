@@ -7,5 +7,5 @@ import { MatchList } from "./match-list";
 export async function ProductMatching({ rfq }: { rfq: RfqDetail }) {
   const { data, error } = await attempt(getRfqMatches(rfq.id));
   if (error) return <Notice tone="error">{error.message}</Notice>;
-  return <MatchList rfqId={rfq.id} items={rfq.items} matches={data} />;
+  return <MatchList rfqId={rfq.id} items={rfq.items} matches={data} readOnly={rfq.outcome !== null} />;
 }

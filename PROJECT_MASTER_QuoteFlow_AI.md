@@ -1116,8 +1116,8 @@ integrated behavior have been checked.
   F04 Dashboard                      Not started                   —            
   F05 Customers                      Verified                      both         CRUD, archive, duplicate rule, RFQ link, history; 11 tests, browser test (2026-12-22)
   F06 Product catalogue              Verified                      both         CRUD, search, CSV import; tests, browser test
-  F07 RFQ intake                     In progress                   both         Paste or upload PDF/image; no owner, priority, due date or intake channel yet
-  F08 RFQ list and details           In progress                   both         List + detail with source file; no filters, owner, priority or won/lost yet
+  F07 RFQ intake                     In progress                   both         Paste or upload PDF/image; owner, priority and due date set on the RFQ page; no intake channel yet
+  F08 RFQ list and details           In progress                   both         Search, filters, owner, priority, due date, close/reopen; 8 tests, browser test (2026-12-27). Left: activity on the RFQ (F20)
   F09 AI extraction                  Verified                      backend      Evals: dev 99.5%, holdout 98.8%; documents 99.4–99.7%
   F10 RFQ review and clarification   In progress                   both         Review/confirm done; AI-drafted clarification messages not started
   F11 Product matching               Verified                      both         Holdout 92.3% fully correct, 0 wrong suggestions

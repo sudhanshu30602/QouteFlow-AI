@@ -3,7 +3,7 @@
 > Maintained by **Jr**. Updated after every task. Spec: `PROJECT_MASTER_QuoteFlow_AI.md`.
 
 ## Current focus
-**Works:** sign in → paste or upload RFQ → extract → link to a customer → review → confirm → match products → build quote → approval when the rules require it → issue → PDF → new versions. Customers with history, team roles and invitations. **Next:** RFQ ownership, priority, due dates, filters and won/lost (F08), then send, follow-ups and activity history (F16, F17, F20).
+**Works:** sign in → paste or upload RFQ → extract → link to a customer → assign an owner, priority and due date → review → confirm → match products → build quote → approval when the rules require it → issue → PDF → new versions → close as won or lost. Customers with history, team roles and invitations. **Next:** sending quotes, follow-ups and activity history (F16, F17, F20).
 
 The extraction engine, evals and their results live in the backend repo (`quoteflow-ai-backend`): `src/extraction/`, `evals/`. The frontend never calls the AI provider. Removed from here on 2026-12-15; git history keeps them.
 
@@ -30,10 +30,12 @@ T1–T8 done and merged (PR #1): zod schema, Gemini extractor, 8-case eval set, 
 | 15 | Roles and team: 7 roles, invite by email (accepted on the welcome page), change roles, turn access off; nav and buttons follow the role (F03) | ✅ Done · browser test passed (3 people) | `/team`, `features/team/`, `components/if-can.tsx`, `/no-access` (branch `feat/roles-approval`) |
 | 16 | Approval: reasons shown live while editing, ask for approval, approve / ask for changes / reject with a reason, reopen drops approval, queue page, history on the quote (F14) | ✅ Done · browser test passed | `features/quotes/approval-panel.tsx`, `/approvals` |
 | 17 | Customers: list with search and archived tab, add, edit, archive/restore, history of RFQs and quotes; link an RFQ from suggestions (same name or email), search or "add as new customer"; quotes print the customer's address and tax ID (F05) | ✅ Done · browser test passed (fake auth, fake AI) · backend migration `0008` not yet applied to the QuoteFlow DB | `/customers`, `features/customers/`, `features/customers/customer-picker.tsx` on the RFQ page (branch `feat/customers`) |
+| 18 | RFQ pipeline: owner, priority and due date on the RFQ; close as won/lost/cancelled/closed and reopen; list with Open/Closed/All views, search, filters and due-date order; closed RFQs and their quotes are read-only (F08) | ✅ Done · browser test passed (owner, sales rep, viewer; fake auth, fake AI) · backend migration `0009` not yet applied to the QuoteFlow DB | `features/rfqs/rfq-pipeline.tsx`, `pipeline-forms.tsx`, `rfq-filters.tsx`, `/rfqs` (branch `feat/rfq-pipeline`, on top of `feat/customers`) |
 
 **Decisions (2026-12-14):** backend = **separate TypeScript project** (reuses Step 0 code); DB = **Supabase Postgres** (+ pgvector, storage later). **Node 22 required** (supabase-js needs native WebSocket; `.nvmrc`).
 
 ## Decisions
+- **RFQ pipeline** (2026-12-27): the list opens on open RFQs. Filters live in the URL; unknown values are ignored. Won needs an issued quote, other outcomes a reason. Closing locks the details, products and quote until reopened, and reopening removes the outcome. The due date is for our quote, not the customer's delivery date.
 - **Customers** (2026-12-22): the RFQ keeps the customer details as written; linking to a customer record is a separate, human choice (suggested, never automatic). Duplicate rule: same name after ignoring case, spaces, punctuation and "&"/"and"; legal suffixes count (Acme Ltd ≠ Acme Inc). Archived customers stay on old RFQs and quotes but can't be linked to new ones.
 - **Quotes** (2026-12-19): only the backend calculates totals; the builder asks it for totals 0.4 s after each edit and saves through the same code. Currency and tax are set per workspace (Boss). One quote per RFQ, changes become versions, issued versions never change. The PDF preview is the backend's PDF, so preview and download always match.
 - **Review rules** (2026-12-15): confirming needs a company and at least one item, each with quantity and unit. Open questions may remain. Edits show what the AI read; saving a confirmed RFQ as a draft reopens it.
@@ -87,6 +89,7 @@ v2 rules: ambiguous numeric dates → null (never infer from country); team/depa
 - No cost or margin fields yet; roles now exist (F03), so they can be limited to managers when added.
 - Invitations send no email: the person signs up with the invited address. Accepting trusts the email in the Supabase token, so email confirmation must stay on in Supabase.
 - Outline-style links (e.g. "Import CSV") rendered without their border; fixed in `components/ui/button.tsx` (2026-12-22).
+- The top menu is wider than a phone screen, so pages scroll sideways on phones (seen 2026-12-27).
 - No password reset yet (part of F01). No automated UI tests in the repo yet.
 - An extraction that failed is retried as a new RFQ; the backend has no retry endpoint.
 - Signed-in pages must call `await io()` before creating the Supabase client (see `lib/api/client.ts`), or Next.js reports a `Date.now()` prerender error.

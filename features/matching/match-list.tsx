@@ -14,7 +14,13 @@ import { decide, findProducts } from "./actions";
 
 const isDecided = (m: ItemMatch) => m.status === "accepted" || m.status === "no_match";
 
-export function MatchList({ rfqId, items, matches }: { rfqId: string; items: RfqItem[]; matches: RfqMatches }) {
+export function MatchList({ rfqId, items, matches, readOnly }: {
+  rfqId: string;
+  items: RfqItem[];
+  matches: RfqMatches;
+  /** The RFQ is closed. */
+  readOnly: boolean;
+}) {
   const [pending, startTransition] = useTransition();
   const [failure, setFailure] = useState<{ error: string; noProducts: boolean }>();
   const decided = matches.items.filter(isDecided).length;
@@ -24,7 +30,7 @@ export function MatchList({ rfqId, items, matches }: { rfqId: string; items: Rfq
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        {decided < items.length && (
+        {!readOnly && decided < items.length && (
           <Button
             size="lg"
             variant={started ? "outline" : "default"}
@@ -57,13 +63,13 @@ export function MatchList({ rfqId, items, matches }: { rfqId: string; items: Rfq
           )}
         </Notice>
       )}
-      {matches.aiUnavailable && !pending && (
+      {matches.aiUnavailable && !pending && !readOnly && (
         <Notice tone="warning" title="The AI wasn't fully available for the last search">
           Better matches may be missing. Search again in a few minutes, or choose by hand.
         </Notice>
       )}
 
-      {matches.productsNotIndexed > 0 && decided < items.length && (
+      {matches.productsNotIndexed > 0 && decided < items.length && !readOnly && (
         <Notice tone="info">
           {matches.productsNotIndexed} new or changed {matches.productsNotIndexed === 1 ? "product is" : "products are"} still being
           prepared for AI search. For the best matches, wait a few minutes and reload this page.
@@ -73,14 +79,20 @@ export function MatchList({ rfqId, items, matches }: { rfqId: string; items: Rfq
       <ul className="grid gap-3">
         {items.map((item) => {
           const match = byItem.get(item.id);
-          return match && <MatchRow key={item.id} rfqId={rfqId} item={item} match={match} disabled={pending} />;
+          return match && <MatchRow key={item.id} rfqId={rfqId} item={item} match={match} disabled={pending} readOnly={readOnly} />;
         })}
       </ul>
     </div>
   );
 }
 
-function MatchRow({ rfqId, item, match, disabled }: { rfqId: string; item: RfqItem; match: ItemMatch; disabled: boolean }) {
+function MatchRow({ rfqId, item, match, disabled, readOnly }: {
+  rfqId: string;
+  item: RfqItem;
+  match: ItemMatch;
+  disabled: boolean;
+  readOnly: boolean;
+}) {
   const [saving, startTransition] = useTransition();
   const [error, setError] = useState<string>();
   const [choosing, setChoosing] = useState(false);
@@ -106,7 +118,7 @@ function MatchRow({ rfqId, item, match, disabled }: { rfqId: string; item: RfqIt
     body = (
       <>
         <ProductInfo product={product} />
-        {!product.active && (
+        {!product.active && !readOnly && (
           <p className="text-sm text-amber-800">This product is now inactive and can&apos;t be quoted. Choose another one.</p>
         )}
       </>
@@ -127,7 +139,7 @@ function MatchRow({ rfqId, item, match, disabled }: { rfqId: string; item: RfqIt
       <>
         <p className="text-sm font-medium">Several products fit</p>
         <Reason match={match} />
-        {!choosing && list(candidates)}
+        {!choosing && !readOnly && list(candidates)}
       </>
     );
   } else if (outcome === "unranked") {
@@ -136,7 +148,7 @@ function MatchRow({ rfqId, item, match, disabled }: { rfqId: string; item: RfqIt
         <p className="text-sm font-medium">
           {candidates.length ? "Search results, not compared by AI" : "No search results, and AI search wasn't available"}
         </p>
-        {!choosing && candidates.length > 0 && list(candidates)}
+        {!choosing && !readOnly && candidates.length > 0 && list(candidates)}
       </>
     );
   } else {
@@ -149,7 +161,7 @@ function MatchRow({ rfqId, item, match, disabled }: { rfqId: string; item: RfqIt
   }
 
   return (
-    <li className={cn("grid gap-3 rounded-lg border p-4", !decided && status !== "unmatched" && "border-sky-300")}>
+    <li className={cn("grid gap-3 rounded-lg border p-4", !decided && !readOnly && status !== "unmatched" && "border-sky-300")}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-xs text-muted-foreground">Requested</p>
@@ -160,45 +172,47 @@ function MatchRow({ rfqId, item, match, disabled }: { rfqId: string; item: RfqIt
               .join(" · ")}
           </p>
         </div>
-        <StatusTag match={match} />
+        <StatusTag match={match} readOnly={readOnly} />
       </div>
       {body}
       {error && <Notice tone="error">{error}</Notice>}
-      {choosing && <Chooser candidates={candidates.filter((c) => c.id !== product?.id)} render={list} />}
-      <div className="flex flex-wrap gap-2">
-        {status === "suggested" && outcome === "match" && product && !choosing && (
-          <Button disabled={busy} aria-label={`Use ${product.sku} for ${item.description}`} onClick={() => choose(product.id)}>
-            Use this product
+      {choosing && !readOnly && <Chooser candidates={candidates.filter((c) => c.id !== product?.id)} render={list} />}
+      {!readOnly && (
+        <div className="flex flex-wrap gap-2">
+          {status === "suggested" && outcome === "match" && product && !choosing && (
+            <Button disabled={busy} aria-label={`Use ${product.sku} for ${item.description}`} onClick={() => choose(product.id)}>
+              Use this product
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            disabled={busy}
+            aria-expanded={choosing}
+            aria-label={`${choosing ? "Close the product search for" : "Choose a product for"} ${item.description}`}
+            onClick={() => setChoosing(!choosing)}
+          >
+            {choosing ? "Close" : decided ? "Change" : product ? "Choose another" : "Choose a product"}
           </Button>
-        )}
-        <Button
-          variant="outline"
-          disabled={busy}
-          aria-expanded={choosing}
-          aria-label={`${choosing ? "Close the product search for" : "Choose a product for"} ${item.description}`}
-          onClick={() => setChoosing(!choosing)}
-        >
-          {choosing ? "Close" : decided ? "Change" : product ? "Choose another" : "Choose a product"}
-        </Button>
-        {status !== "no_match" && (
-          <Button variant="ghost" disabled={busy} aria-label={`Nothing fits ${item.description}`} onClick={() => choose(null)}>
-            Nothing fits
-          </Button>
-        )}
-      </div>
+          {status !== "no_match" && (
+            <Button variant="ghost" disabled={busy} aria-label={`Nothing fits ${item.description}`} onClick={() => choose(null)}>
+              Nothing fits
+            </Button>
+          )}
+        </div>
+      )}
     </li>
   );
 }
 
-function StatusTag({ match }: { match: ItemMatch }) {
+function StatusTag({ match, readOnly }: { match: ItemMatch; readOnly: boolean }) {
   const [label, className] =
     match.status === "accepted"
       ? ["Chosen", "bg-emerald-100 text-emerald-900"]
       : match.status === "no_match"
         ? ["No product", "bg-muted text-muted-foreground"]
-        : match.status === "suggested"
+        : match.status === "suggested" && !readOnly
           ? ["Your decision", "bg-sky-100 text-sky-900"]
-          : ["Not matched", "bg-muted text-muted-foreground"];
+          : [match.status === "suggested" ? "Not decided" : "Not matched", "bg-muted text-muted-foreground"];
   return <span className={cn("rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap", className)}>{label}</span>;
 }
 

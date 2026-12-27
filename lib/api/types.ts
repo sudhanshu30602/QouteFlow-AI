@@ -5,7 +5,7 @@ export type RfqStatus = "extracting" | "extracted" | "extraction_failed" | "revi
 export type Role = "owner" | "admin" | "sales_manager" | "sales_rep" | "procurement" | "approver" | "viewer";
 
 export type Permission =
-  | "manageTeam" | "manageSettings" | "editRfqs" | "editCustomers" | "editCatalogue" | "matchProducts" | "editQuotes"
+  | "manageTeam" | "manageSettings" | "editRfqs" | "assignRfqs" | "editCustomers" | "editCatalogue" | "matchProducts" | "editQuotes"
   | "approveQuotes";
 
 export interface Membership {
@@ -46,9 +46,46 @@ export interface Team {
   invitations: { id: string; email: string; role: Role; createdAt: string }[];
 }
 
-export interface RfqSummary {
+export type RfqPriority = "low" | "normal" | "high" | "urgent";
+export type RfqOutcome = "won" | "lost" | "cancelled" | "closed";
+
+interface RfqPlan {
+  /** `active` false: their access was turned off. */
+  owner: { id: string; email: string | null; active: boolean } | null;
+  priority: RfqPriority;
+  /** YYYY-MM-DD: when our quote is due, not the customer's delivery date. */
+  dueDate: string | null;
+  /** Open and past the due date (UTC). */
+  overdue: boolean;
+}
+
+/** Only the fields given are changed. */
+export interface PlanInput {
+  ownerId?: string | null;
+  priority?: RfqPriority;
+  dueDate?: string | null;
+}
+
+export interface RfqListQuery {
+  state?: "open" | "closed" | "all";
+  q?: string;
+  status?: RfqStatus;
+  outcome?: RfqOutcome;
+  /** A member's user id, "me" or "none". */
+  owner?: string;
+  priority?: RfqPriority;
+  overdue?: "true";
+  receivedFrom?: string;
+  receivedTo?: string;
+  sort?: "due";
+  cursor?: string;
+}
+
+export interface RfqSummary extends RfqPlan {
   id: string;
   status: RfqStatus;
+  /** null while open. */
+  outcome: RfqOutcome | null;
   customerCompany: string | null;
   /** The customer record a person linked the RFQ to. */
   linkedCustomer: { id: string; name: string } | null;
@@ -96,9 +133,11 @@ export interface RfqHeaderValues {
   notes: string | null;
 }
 
-export interface RfqDetail extends RfqHeaderValues {
+export interface RfqDetail extends RfqHeaderValues, RfqPlan {
   id: string;
   status: RfqStatus;
+  /** How it ended; null while open. A closed RFQ and its quote can't be changed until it is reopened. */
+  outcome: { result: RfqOutcome; reason: string | null; closedAt: string; closedBy: string | null } | null;
   missingInfo: string[];
   injectionSuspected: boolean;
   confidence: number | null;
