@@ -15,6 +15,7 @@ export function SettingsForm({ settings, canEdit }: { settings: Settings; canEdi
     defaultTaxRate: String(settings.defaultTaxRate),
     maxDiscountPercent: String(settings.maxDiscountPercent),
     quoteValidityDays: String(settings.quoteValidityDays),
+    approvalThreshold: settings.approvalThreshold === null ? "" : String(settings.approvalThreshold),
     legalName: settings.legalName ?? "",
     address: settings.address ?? "",
     email: settings.email ?? "",
@@ -45,11 +46,14 @@ export function SettingsForm({ settings, canEdit }: { settings: Settings; canEdi
           <Field label="Default tax %" htmlFor="defaultTaxRate" hint="Can be changed per line">
             <Input {...bind("defaultTaxRate")} required {...percent} aria-describedby="defaultTaxRate-hint" />
           </Field>
-          <Field label="Max discount %" htmlFor="maxDiscountPercent" hint="For members; owners may give more">
+          <Field label="Max discount %" htmlFor="maxDiscountPercent" hint="Bigger line discounts need approval">
             <Input {...bind("maxDiscountPercent")} required {...percent} aria-describedby="maxDiscountPercent-hint" />
           </Field>
           <Field label="Valid for, days" htmlFor="quoteValidityDays">
             <Input {...bind("quoteValidityDays")} required inputMode="numeric" pattern="\d{1,3}" title="1 to 365 days" />
+          </Field>
+          <Field label="Approval needed from" htmlFor="approvalThreshold" hint="Quote total, in the workspace currency. Blank = no limit">
+            <Input {...bind("approvalThreshold")} inputMode="decimal" pattern="[\d,]*(\.\d{1,3})?" title="An amount like 500000" aria-describedby="approvalThreshold-hint" />
           </Field>
         </div>
       </fieldset>

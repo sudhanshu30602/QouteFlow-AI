@@ -3,7 +3,7 @@
 > Maintained by **Jr**. Updated after every task. Spec: `PROJECT_MASTER_QuoteFlow_AI.md`.
 
 ## Current focus
-**Works:** sign in → paste RFQ → extract → review → confirm → match to catalogue products → build quote → issue → PDF → new versions. **Next:** hosted demo + browser tests in CI, then approvals (F14) or sending (F16).
+**Works:** sign in → paste or upload RFQ → extract → link to a customer → review → confirm → match products → build quote → approval when the rules require it → issue → PDF → new versions. Customers with history, team roles and invitations. **Next:** RFQ ownership, priority, due dates, filters and won/lost (F08), then send, follow-ups and activity history (F16, F17, F20).
 
 The extraction engine, evals and their results live in the backend repo (`quoteflow-ai-backend`): `src/extraction/`, `evals/`. The frontend never calls the AI provider. Removed from here on 2026-12-15; git history keeps them.
 
@@ -27,10 +27,14 @@ T1–T8 done and merged (PR #1): zod schema, Gemini extractor, 8-case eval set, 
 | 12 | Portfolio docs: README (problem, flow, architecture diagram, AI design, eval results, limits), DEMO.md walkthrough, screenshots | ✅ Done | `README.md`, `DEMO.md`, `docs/screenshots/` (branch `feat/pricing-quotes`) |
 | 13 | Upload PDF or photo RFQs: AI writes out the text, then extracts; original file viewable next to the text; unreadable files explained (F07/F09) | ✅ Done · browser test passed (fake AI) · backend eval 99.4–99.7% from documents vs 99.3–99.5% from text | `features/rfqs/upload-form.tsx`, `new-rfq.tsx`, `/rfqs/[id]/document` (branch `feat/ai-intake`) |
 | 14 | AI usage page: volume, failures, retries, latency, tokens, optional cost, corrections, suggestion outcomes, extractions per day | ✅ Done · browser test passed (fake AI) | `/ai-usage`, `features/usage/daily-chart.tsx` (branch `feat/ai-intake`) |
+| 15 | Roles and team: 7 roles, invite by email (accepted on the welcome page), change roles, turn access off; nav and buttons follow the role (F03) | ✅ Done · browser test passed (3 people) | `/team`, `features/team/`, `components/if-can.tsx`, `/no-access` (branch `feat/roles-approval`) |
+| 16 | Approval: reasons shown live while editing, ask for approval, approve / ask for changes / reject with a reason, reopen drops approval, queue page, history on the quote (F14) | ✅ Done · browser test passed | `features/quotes/approval-panel.tsx`, `/approvals` |
+| 17 | Customers: list with search and archived tab, add, edit, archive/restore, history of RFQs and quotes; link an RFQ from suggestions (same name or email), search or "add as new customer"; quotes print the customer's address and tax ID (F05) | ✅ Done · browser test passed (fake auth, fake AI) · backend migration `0008` not yet applied to the QuoteFlow DB | `/customers`, `features/customers/`, `features/customers/customer-picker.tsx` on the RFQ page (branch `feat/customers`) |
 
 **Decisions (2026-12-14):** backend = **separate TypeScript project** (reuses Step 0 code); DB = **Supabase Postgres** (+ pgvector, storage later). **Node 22 required** (supabase-js needs native WebSocket; `.nvmrc`).
 
 ## Decisions
+- **Customers** (2026-12-22): the RFQ keeps the customer details as written; linking to a customer record is a separate, human choice (suggested, never automatic). Duplicate rule: same name after ignoring case, spaces, punctuation and "&"/"and"; legal suffixes count (Acme Ltd ≠ Acme Inc). Archived customers stay on old RFQs and quotes but can't be linked to new ones.
 - **Quotes** (2026-12-19): only the backend calculates totals; the builder asks it for totals 0.4 s after each edit and saves through the same code. Currency and tax are set per workspace (Boss). One quote per RFQ, changes become versions, issued versions never change. The PDF preview is the backend's PDF, so preview and download always match.
 - **Review rules** (2026-12-15): confirming needs a company and at least one item, each with quantity and unit. Open questions may remain. Edits show what the AI read; saving a confirmed RFQ as a draft reopens it.
 - **Matching** (2026-12-17): the AI only suggests; a person decides every item. When several products fit, all are shown and none is preselected.
@@ -80,7 +84,9 @@ v2 rules: ambiguous numeric dates → null (never infer from country); team/depa
 ## Known issues / ideas
 - Screens were tested in Chrome (dev and production builds) with a local stand-in for Supabase Auth, the real backend code and real Gemini. Real sign-up still needs a first user.
 - Gemini's free tier embeds 100 texts a minute and had outages in 2 of 7 eval runs. Matching then falls back to word search and says so.
-- No cost or margin fields until roles exist (F03).
+- No cost or margin fields yet; roles now exist (F03), so they can be limited to managers when added.
+- Invitations send no email: the person signs up with the invited address. Accepting trusts the email in the Supabase token, so email confirmation must stay on in Supabase.
+- Outline-style links (e.g. "Import CSV") rendered without their border; fixed in `components/ui/button.tsx` (2026-12-22).
 - No password reset yet (part of F01). No automated UI tests in the repo yet.
 - An extraction that failed is retried as a new RFQ; the backend has no retry endpoint.
 - Signed-in pages must call `await io()` before creating the Supabase client (see `lib/api/client.ts`), or Next.js reports a `Date.now()` prerender error.

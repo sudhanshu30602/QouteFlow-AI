@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { IfCan } from "@/components/if-can";
 import Link from "next/link";
 import { Suspense } from "react";
 import { buttonVariants } from "@/components/ui/button";
@@ -16,9 +17,11 @@ export default function RfqsPage({ searchParams }: PageProps<"/rfqs">) {
     <>
       <div className="mb-6 flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">RFQs</h1>
-        <Link href="/rfqs/new" className={buttonVariants({ size: "lg" })}>
-          New RFQ
-        </Link>
+        <IfCan permission="editRfqs">
+          <Link href="/rfqs/new" className={buttonVariants({ size: "lg" })}>
+            New RFQ
+          </Link>
+        </IfCan>
       </div>
       <Suspense fallback={<Skeleton className="h-64" />}>
         <List searchParams={searchParams} />
@@ -53,7 +56,12 @@ async function List({ searchParams }: Pick<PageProps<"/rfqs">, "searchParams">) 
               className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               <span className="min-w-0">
-                <span className="block truncate text-sm font-medium">{rfq.customerCompany ?? "Unknown customer"}</span>
+                <span className="block truncate text-sm font-medium">
+                  {rfq.linkedCustomer?.name ?? rfq.customerCompany ?? "Unknown customer"}
+                  {!rfq.linkedCustomer && rfq.status !== "extraction_failed" && rfq.status !== "extracting" && (
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">Not linked to a customer</span>
+                  )}
+                </span>
                 <span className="block text-xs text-muted-foreground">
                   {rfq.rfqReference && `${rfq.rfqReference} · `}
                   {rfq.itemCount} {rfq.itemCount === 1 ? "item" : "items"} · {formatDateTime(rfq.createdAt)}

@@ -2,22 +2,56 @@
 
 export type RfqStatus = "extracting" | "extracted" | "extraction_failed" | "reviewed";
 
+export type Role = "owner" | "admin" | "sales_manager" | "sales_rep" | "procurement" | "approver" | "viewer";
+
+export type Permission =
+  | "manageTeam" | "manageSettings" | "editRfqs" | "editCustomers" | "editCatalogue" | "matchProducts" | "editQuotes"
+  | "approveQuotes";
+
 export interface Membership {
-  role: "owner" | "member";
+  role: Role;
+  /** What this role may do. The backend enforces it; the app only hides controls. */
+  permissions: Permission[];
+  /** Access turned off by an admin. */
+  deactivated: boolean;
+  organization: { id: string; name: string };
+}
+
+export interface PendingInvitation {
+  id: string;
+  role: Role;
   organization: { id: string; name: string };
 }
 
 export interface Me {
   id: string;
   email: string | null;
-  /** null until the user creates an organization. */
+  /** null until the user creates or joins an organization. */
   membership: Membership | null;
+  /** Open invitations for this email, while not in an organization. */
+  invitations: PendingInvitation[];
+}
+
+export interface TeamMember {
+  userId: string;
+  email: string | null;
+  role: Role;
+  deactivated: boolean;
+  isYou: boolean;
+  joinedAt: string;
+}
+
+export interface Team {
+  members: TeamMember[];
+  invitations: { id: string; email: string; role: Role; createdAt: string }[];
 }
 
 export interface RfqSummary {
   id: string;
   status: RfqStatus;
   customerCompany: string | null;
+  /** The customer record a person linked the RFQ to. */
+  linkedCustomer: { id: string; name: string } | null;
   rfqReference: string | null;
   itemCount: number;
   confidence: number | null;
@@ -73,6 +107,10 @@ export interface RfqDetail extends RfqHeaderValues {
   extracted: (RfqHeaderValues & { items: RfqItemValues[] }) | null;
   /** Set while status is "reviewed". */
   reviewedAt: string | null;
+  /** The customer record a person linked this RFQ to; `customer` is what the RFQ itself says. */
+  linkedCustomer: { id: string; name: string; archived: boolean } | null;
+  /** Existing customers with the same name or email as the RFQ's; empty once linked. */
+  suggestedCustomers: { id: string; name: string; reason: "same_name" | "same_email" }[];
   /** The last AI step (reading the document, or extracting fields). */
   latestExtraction: {
     kind: "extract" | "transcribe";
@@ -150,9 +188,11 @@ export interface Settings {
   /** Currency of new quotes. Quotes can't be created until it is set. */
   currency: string | null;
   defaultTaxRate: number;
-  /** Members may discount lines up to this %; owners may give more. */
+  /** Line discounts above this % need approval. */
   maxDiscountPercent: number;
   quoteValidityDays: number;
+  /** Quotes with a grand total at or above this need approval; null = no value limit. */
+  approvalThreshold: number | null;
   legalName: string | null;
   address: string | null;
   email: string | null;
@@ -163,7 +203,10 @@ export interface Settings {
 export interface Party {
   name: string | null;
   contactName?: string | null;
+  /** Customer: delivery location. Seller: business address. */
   address: string | null;
+  /** Customer only: the linked customer record's address. */
+  billingAddress?: string | null;
   email: string | null;
   phone: string | null;
   taxId?: string | null;
@@ -211,7 +254,31 @@ export interface Totals {
   unpricedLines: number;
 }
 
-export type QuoteStatus = "draft" | "issued";
+export type QuoteStatus = "draft" | "pending_approval" | "approved" | "issued";
+
+export interface ApprovalStep {
+  action: "submitted" | "approved" | "rejected" | "changes_requested" | "reopened";
+  comment: string | null;
+  /** Email of the person. */
+  by: string | null;
+  byUserId: string;
+  /** The version's total at that moment. */
+  grandTotal: number;
+  at: string;
+}
+
+export interface ApprovalQueueItem {
+  quoteId: string;
+  number: string;
+  customerCompany: string | null;
+  version: number;
+  currency: string;
+  grandTotal: number;
+  reasons: string[];
+  submittedAt: string;
+  submittedBy: string | null;
+  submittedByUserId: string | null;
+}
 
 export interface QuoteVersion {
   version: number;
@@ -230,6 +297,11 @@ export interface QuoteVersion {
   lines: QuoteLine[];
   charges: (ChargeInput & { tax: number; total: number })[];
   totals: Totals;
+  approval: {
+    /** Why approval is needed; empty = not needed. Drafts: evaluated now; others: as decided at submission. */
+    reasons: string[];
+    history: ApprovalStep[];
+  };
   issuedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -262,6 +334,8 @@ export interface PricePreview {
   lines: LineAmounts[];
   charges: { tax: number; total: number }[];
   totals: Totals;
+  /** Why these values would need approval; empty = they wouldn't. */
+  approvalReasons: string[];
 }
 
 export interface AiStep {
@@ -298,4 +372,41 @@ export interface AiUsage {
     overrodeNothingFits: number;
     pending: number;
   };
+}
+
+export interface CustomerInput {
+  name: string;
+  contactName: string | null;
+  email: string | null;
+  phone: string | null;
+  address: string | null;
+  taxId: string | null;
+  notes: string | null;
+}
+
+export interface Customer extends CustomerInput {
+  id: string;
+  /** Archived customers can't be linked to new RFQs but stay on old ones. */
+  archived: boolean;
+  rfqCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CustomerList {
+  items: Customer[];
+  nextCursor: string | null;
+}
+
+export interface CustomerDetail extends Customer {
+  /** Newest first, at most 100. */
+  rfqs: {
+    id: string;
+    status: RfqStatus;
+    rfqReference: string | null;
+    itemCount: number;
+    createdAt: string;
+    /** The RFQ's quote and its latest version. */
+    quote: { id: string; number: string; version: number; status: QuoteStatus; currency: string; grandTotal: number } | null;
+  }[];
 }

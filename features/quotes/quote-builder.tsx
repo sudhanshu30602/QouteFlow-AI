@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
 import type { ChargeInput, LineAmounts, PricePreview, QuoteDetail, QuoteLineInput, Totals } from "@/lib/api/types";
-import { issueQuote, previewPrices, saveDraft, type ActionError } from "./actions";
+import { issueQuote, previewPrices, saveDraft, submitForApproval, type ActionError } from "./actions";
+import { ApprovalHistory } from "./approval-panel";
 import { formatMoney } from "./format";
 import { TotalsTable } from "./totals-table";
 
@@ -95,10 +96,16 @@ export function QuoteBuilder({ quote, defaultTaxRate }: { quote: QuoteDetail; de
     exclusions: v.exclusions ?? "",
   });
   const [dirty, setDirty] = useState(false);
-  const [preview, setPreview] = useState<{ lines: (LineAmounts | null)[]; totals: Totals; charges: PricePreview["charges"] }>({
+  const [preview, setPreview] = useState<{
+    lines: (LineAmounts | null)[];
+    totals: Totals;
+    charges: PricePreview["charges"];
+    approvalReasons: string[];
+  }>({
     lines: v.lines,
     charges: v.charges,
     totals: v.totals,
+    approvalReasons: v.approval.reasons,
   });
   const [previewError, setPreviewError] = useState<string>();
   const [result, setResult] = useState<ActionError>();
@@ -158,6 +165,10 @@ export function QuoteBuilder({ quote, defaultTaxRate }: { quote: QuoteDetail; de
       setResult(res);
     });
   const issue = () => start(async () => setResult(await issueQuote(quote.id, v.updatedAt)));
+  const submit = () => start(async () => setResult(await submitForApproval(quote.id, v.updatedAt)));
+  // Saved reasons decide the button; live ones (while editing) only warn.
+  const needsApproval = v.approval.reasons.length > 0;
+  const reasons = dirty ? preview.approvalReasons : v.approval.reasons;
 
   const showProblems = dirty && problems.length > 0;
   const unpriced = preview.totals.unpricedLines;
@@ -336,6 +347,15 @@ export function QuoteBuilder({ quote, defaultTaxRate }: { quote: QuoteDetail; de
             </Notice>
           )}
           {previewError && !showProblems && <Notice tone="warning">{previewError}</Notice>}
+          {reasons.length > 0 && (
+            <Notice tone="info" title={dirty ? "With these changes, the quote will need approval:" : "This quote needs approval before it's issued:"}>
+              <ul className="mt-1 list-disc pl-5">
+                {reasons.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+            </Notice>
+          )}
           {result && (
             <Notice tone="error" title={result.problems && result.problems.length > 1 ? result.error : undefined}>
               {result.problems && result.problems.length > 1 ? (
@@ -353,15 +373,29 @@ export function QuoteBuilder({ quote, defaultTaxRate }: { quote: QuoteDetail; de
             <Button size="lg" disabled={pending || !dirty || problems.length > 0} onClick={save}>
               {pending ? "Working…" : "Save draft"}
             </Button>
-            <Button size="lg" variant="outline" disabled={pending || dirty} onClick={issue}>
-              Issue quote
-            </Button>
+            {needsApproval ? (
+              <Button size="lg" variant="outline" disabled={pending || dirty} onClick={submit}>
+                Ask for approval
+              </Button>
+            ) : (
+              <Button size="lg" variant="outline" disabled={pending || dirty} onClick={issue}>
+                Issue quote
+              </Button>
+            )}
           </div>
           <p className="text-xs text-muted-foreground">
             {dirty
-              ? "Save your changes before issuing."
-              : "Issuing freezes this version so it can be sent. Later changes go into a new version."}
+              ? `Save your changes before ${needsApproval ? "asking for approval" : "issuing"}.`
+              : needsApproval
+                ? "The quote is locked while an approver decides."
+                : "Issuing freezes this version so it can be sent. Later changes go into a new version."}
           </p>
+          {v.approval.history.length > 0 && (
+            <div className="grid gap-2">
+              <h3 className="text-sm font-semibold">Approval history</h3>
+              <ApprovalHistory steps={v.approval.history} currency={v.currency} digits={digits} />
+            </div>
+          )}
         </aside>
       </div>
     </div>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IfCan } from "@/components/if-can";
 import { buttonVariants } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { attempt } from "@/lib/api/client";
@@ -15,7 +16,13 @@ export async function RfqQuote({ rfq }: { rfq: RfqDetail }) {
   const { data, error } = await attempt(getQuotes(rfq.id));
   if (error) return <Notice tone="error">{error.message}</Notice>;
   const quote = data.items[0];
-  if (!quote) return <CreateQuoteButton rfqId={rfq.id} />;
+  if (!quote) {
+    return (
+      <IfCan permission="editQuotes">
+        <CreateQuoteButton rfqId={rfq.id} />
+      </IfCan>
+    );
+  }
   return (
     <div className="flex flex-wrap items-center gap-3 text-sm">
       <span className="font-medium">
