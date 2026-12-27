@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { Notice } from "@/components/ui/notice";
 import { Loading } from "@/components/ui/skeleton";
 import { ProductMatching } from "@/features/matching/product-matching";
+import { RfqCustomer } from "@/features/customers/rfq-customer";
 import { RfqQuote } from "@/features/quotes/rfq-quote";
 import type { RfqDetail, RfqItemValues } from "@/lib/api/types";
 import { formatDate, formatDateTime, formatNumber, sameText } from "./format";
@@ -25,6 +26,13 @@ export function RfqDetails({ rfq }: { rfq: RfqDetail }) {
           {rfq.rfqReference && `${rfq.rfqReference} · `}Added {formatDateTime(rfq.createdAt)}
           {rfq.reviewedAt && ` · Confirmed ${formatDateTime(rfq.reviewedAt)}`}
         </p>
+        {(rfq.status === "extracted" || rfq.status === "reviewed") && (
+          <div className="mt-4">
+            <Suspense fallback={<Loading label="Loading customer" />}>
+              <RfqCustomer rfq={rfq} />
+            </Suspense>
+          </div>
+        )}
       </header>
 
       {rfq.injectionSuspected && (

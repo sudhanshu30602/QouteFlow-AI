@@ -1108,30 +1108,32 @@ Update this table as work is actually completed. Use: - `Not started` -
 Do not mark a feature `Verified` until the relevant tests/build and
 integrated behavior have been checked.
 
-  Feature                            Status        Owner / repo   Evidence or notes
-  ---------------------------------- ------------- -------------- -------------------
-  F01 Authentication                 Not started   TBD            
-  F02 Organization settings          Not started   TBD            
-  F03 Users and roles                Not started   TBD            
-  F04 Dashboard                      Not started   TBD            
-  F05 Customers                      Not started   TBD            
-  F06 Product catalogue              Not started   TBD            
-  F07 RFQ intake                     Not started   TBD            
-  F08 RFQ list and details           Not started   TBD            
-  F09 AI extraction                  Not started   TBD            
-  F10 RFQ review and clarification   Not started   TBD            
-  F11 Product matching               Not started   TBD            
-  F12 Pricing calculations           Not started   TBD            
-  F13 Quotation builder              Not started   TBD            
-  F14 Approval workflow              Not started   TBD            
-  F15 Quotation document             Not started   TBD            
-  F16 Sending and communication      Not started   TBD            
-  F17 Follow-ups and pipeline        Not started   TBD            
-  F18 Notifications                  Not started   TBD            
-  F19 Reports and analytics          Not started   TBD            
-  F20 Audit trail                    Not started   TBD            
-  F21 AI sales assistant             Not started   TBD            
-  F22 Admin and integrations         Not started   TBD            
+  Feature                            Status                        Repo         Evidence or notes
+  ---------------------------------- ----------------------------- ------------ -----------------
+  F01 Authentication                 In progress                   both         Sign up/in/out work against a local Supabase Auth stand-in; no password reset; real sign-up untested
+  F02 Organization settings          Verified                      both         Workspace + quote settings; backend tests, browser test
+  F03 Users and roles                Verified                      both         7 roles, invitations, access off; 4 tests, browser test (3 people)
+  F04 Dashboard                      Not started                   —            
+  F05 Customers                      Verified                      both         CRUD, archive, duplicate rule, RFQ link, history; 11 tests, browser test (2026-12-22)
+  F06 Product catalogue              Verified                      both         CRUD, search, CSV import; tests, browser test
+  F07 RFQ intake                     In progress                   both         Paste or upload PDF/image; no owner, priority, due date or intake channel yet
+  F08 RFQ list and details           In progress                   both         List + detail with source file; no filters, owner, priority or won/lost yet
+  F09 AI extraction                  Verified                      backend      Evals: dev 99.5%, holdout 98.8%; documents 99.4–99.7%
+  F10 RFQ review and clarification   In progress                   both         Review/confirm done; AI-drafted clarification messages not started
+  F11 Product matching               Verified                      both         Holdout 92.3% fully correct, 0 wrong suggestions
+  F12 Pricing calculations           Verified                      backend      Integer engine, 13 tests
+  F13 Quotation builder              Verified                      both         Versions, server totals; browser test end to end
+  F14 Approval workflow              Verified                      both         Rules, decisions, history; 5 tests, browser test
+  F15 Quotation document             Verified                      both         PDF from stored version; preview = download
+  F16 Sending and communication      Not started                   —            
+  F17 Follow-ups and pipeline        Not started                   —            
+  F18 Notifications                  Not started                   —            
+  F19 Reports and analytics          Not started                   —            AI usage page only; no sales reports
+  F20 Audit trail                    Not started                   —            Approval and AI-run history only
+  F21 AI sales assistant             Not started                   —            
+  F22 Admin and integrations         Not started                   —            
+
+  Detailed task log: `PROGRESS.md` (frontend) and the backend repo's `PROGRESS.md`. "Verified" = automated tests plus a browser run on a local stack with a stand-in for Supabase Auth and fake AI; nothing has been deployed yet.
 
 ## Current project decisions
 

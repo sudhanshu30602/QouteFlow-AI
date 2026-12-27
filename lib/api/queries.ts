@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { api } from "./client";
-import type { AiUsage, ApprovalQueueItem, Me, Permission, Team, Product, ProductList, QuoteDetail, QuoteSummary, RfqDetail, RfqList, RfqMatches, Settings } from "./types";
+import type { AiUsage, ApprovalQueueItem, CustomerDetail, CustomerList, Me, Permission, Team, Product, ProductList, QuoteDetail, QuoteSummary, RfqDetail, RfqList, RfqMatches, Settings } from "./types";
 
 /** Deduplicated within one request. */
 export const getMe = cache(() => api<Me>("/v1/me"));
@@ -23,6 +23,18 @@ export const getProducts = ({ q, after, active, limit = 25 }: { q?: string; afte
       ...(after && { after }),
       ...(active !== undefined && { active: String(active) }),
     })}`,
+  );
+
+export const getCustomer = (id: string) => api<CustomerDetail>(`/v1/customers/${encodeURIComponent(id)}`);
+
+export const getCustomers = ({ q, after, status = "active", limit = 25 }: {
+  q?: string;
+  after?: string;
+  status?: "active" | "archived" | "all";
+  limit?: number;
+}) =>
+  api<CustomerList>(
+    `/v1/customers?${new URLSearchParams({ limit: String(limit), status, ...(q && { q }), ...(after && { after }) })}`,
   );
 
 export const getSettings = () => api<Settings>("/v1/settings");

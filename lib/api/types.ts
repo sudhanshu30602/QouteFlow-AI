@@ -5,7 +5,8 @@ export type RfqStatus = "extracting" | "extracted" | "extraction_failed" | "revi
 export type Role = "owner" | "admin" | "sales_manager" | "sales_rep" | "procurement" | "approver" | "viewer";
 
 export type Permission =
-  | "manageTeam" | "manageSettings" | "editRfqs" | "editCatalogue" | "matchProducts" | "editQuotes" | "approveQuotes";
+  | "manageTeam" | "manageSettings" | "editRfqs" | "editCustomers" | "editCatalogue" | "matchProducts" | "editQuotes"
+  | "approveQuotes";
 
 export interface Membership {
   role: Role;
@@ -49,6 +50,8 @@ export interface RfqSummary {
   id: string;
   status: RfqStatus;
   customerCompany: string | null;
+  /** The customer record a person linked the RFQ to. */
+  linkedCustomer: { id: string; name: string } | null;
   rfqReference: string | null;
   itemCount: number;
   confidence: number | null;
@@ -104,6 +107,10 @@ export interface RfqDetail extends RfqHeaderValues {
   extracted: (RfqHeaderValues & { items: RfqItemValues[] }) | null;
   /** Set while status is "reviewed". */
   reviewedAt: string | null;
+  /** The customer record a person linked this RFQ to; `customer` is what the RFQ itself says. */
+  linkedCustomer: { id: string; name: string; archived: boolean } | null;
+  /** Existing customers with the same name or email as the RFQ's; empty once linked. */
+  suggestedCustomers: { id: string; name: string; reason: "same_name" | "same_email" }[];
   /** The last AI step (reading the document, or extracting fields). */
   latestExtraction: {
     kind: "extract" | "transcribe";
@@ -196,7 +203,10 @@ export interface Settings {
 export interface Party {
   name: string | null;
   contactName?: string | null;
+  /** Customer: delivery location. Seller: business address. */
   address: string | null;
+  /** Customer only: the linked customer record's address. */
+  billingAddress?: string | null;
   email: string | null;
   phone: string | null;
   taxId?: string | null;
@@ -362,4 +372,41 @@ export interface AiUsage {
     overrodeNothingFits: number;
     pending: number;
   };
+}
+
+export interface CustomerInput {
+  name: string;
+  contactName: string | null;
+  email: string | null;
+  phone: string | null;
+  address: string | null;
+  taxId: string | null;
+  notes: string | null;
+}
+
+export interface Customer extends CustomerInput {
+  id: string;
+  /** Archived customers can't be linked to new RFQs but stay on old ones. */
+  archived: boolean;
+  rfqCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CustomerList {
+  items: Customer[];
+  nextCursor: string | null;
+}
+
+export interface CustomerDetail extends Customer {
+  /** Newest first, at most 100. */
+  rfqs: {
+    id: string;
+    status: RfqStatus;
+    rfqReference: string | null;
+    itemCount: number;
+    createdAt: string;
+    /** The RFQ's quote and its latest version. */
+    quote: { id: string; number: string; version: number; status: QuoteStatus; currency: string; grandTotal: number } | null;
+  }[];
 }

@@ -43,6 +43,7 @@ async function MainNav() {
   const pending = can.has("approveQuotes") ? ((await attempt(getApprovals())).data?.items.length ?? 0) : 0;
   const links: [string, string, boolean][] = [
     ["/rfqs", "RFQs", true],
+    ["/customers", "Customers", true],
     ["/products", "Products", true],
     ["/quotes", "Quotes", true],
     ["/approvals", pending ? `Approvals (${pending})` : "Approvals", can.has("approveQuotes")],
