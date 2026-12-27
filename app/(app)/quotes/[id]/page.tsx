@@ -12,8 +12,9 @@ import { QuoteBuilder } from "@/features/quotes/quote-builder";
 import { QuoteStatusBadge } from "@/features/quotes/status-badge";
 import { QuoteView } from "@/features/quotes/quote-view";
 import { formatDateTime } from "@/features/rfqs/format";
+import { OUTCOMES } from "@/features/rfqs/pipeline-info";
 import { attempt } from "@/lib/api/client";
-import { getMe, getQuote, getSettings } from "@/lib/api/queries";
+import { getMe, getQuote, getRfq, getSettings } from "@/lib/api/queries";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Quote" };
@@ -43,11 +44,15 @@ async function Quote({ params, searchParams }: Pick<PageProps<"/quotes/[id]">, "
   if (error?.status === 404 || error?.code === "VALIDATION_ERROR") notFound();
   if (error) return <Notice tone="error">{error.message}</Notice>;
 
+  // The backend refuses changes while the RFQ is closed; if this lookup fails, it still does.
+  const { data: rfq } = await attempt(getRfq(quote.rfqId));
+  const outcome = rfq?.outcome?.result;
+
   const v = quote.current;
   const latest = quote.versions.at(-1)!;
   const isLatest = v.version === latest.version;
   const can = new Set(me?.membership?.permissions ?? []);
-  const canEdit = can.has("editQuotes");
+  const canEdit = can.has("editQuotes") && !outcome;
   const editable = isLatest && v.status === "draft" && canEdit;
 
   return (
@@ -82,6 +87,15 @@ async function Quote({ params, searchParams }: Pick<PageProps<"/quotes/[id]">, "
         )}
       </header>
 
+      {outcome && (
+        <Notice tone="info" title={outcome === "closed" ? "This RFQ is closed" : `This RFQ is closed as ${OUTCOMES[outcome].toLowerCase()}`}>
+          The quote can&apos;t be changed.{" "}
+          <Link href={`/rfqs/${quote.rfqId}`} className="font-medium underline">
+            Open the RFQ
+          </Link>{" "}
+          to see why or to reopen it.
+        </Notice>
+      )}
       {!isLatest && (
         <Notice tone="info">
           This is an older version, kept as it was.{" "}
@@ -104,7 +118,7 @@ async function Quote({ params, searchParams }: Pick<PageProps<"/quotes/[id]">, "
         <QuoteBuilder key={v.updatedAt} quote={quote} defaultTaxRate={settings.data?.defaultTaxRate ?? 0} />
       ) : (
         <>
-          {isLatest && (v.status === "pending_approval" || v.status === "approved") && (
+          {isLatest && !outcome && (v.status === "pending_approval" || v.status === "approved") && (
             <ApprovalPanel
               key={v.updatedAt}
               quote={quote}
@@ -122,7 +136,7 @@ async function Quote({ params, searchParams }: Pick<PageProps<"/quotes/[id]">, "
             </section>
           )}
           {isLatest && v.status === "issued" && canEdit && <NewVersionButton quoteId={quote.id} />}
-          {isLatest && v.status === "draft" && !canEdit && (
+          {isLatest && v.status === "draft" && !canEdit && !outcome && (
             <p className="text-sm text-muted-foreground">This draft is being prepared. Your role can see it but not change it.</p>
           )}
         </>

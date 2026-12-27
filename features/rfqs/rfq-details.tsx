@@ -7,8 +7,10 @@ import { RfqQuote } from "@/features/quotes/rfq-quote";
 import type { RfqDetail, RfqItemValues } from "@/lib/api/types";
 import { formatDate, formatDateTime, formatNumber, sameText } from "./format";
 import { AiRead, EditedTag } from "./edited";
+import { OutcomeBadge, OverdueBadge, PriorityBadge } from "./pipeline-badges";
 import { NewRfq } from "./new-rfq";
 import { RfqForm } from "./rfq-form";
+import { RfqPipeline } from "./rfq-pipeline";
 import { RfqReview } from "./rfq-review";
 import { StatusBadge } from "./status-badge";
 
@@ -20,7 +22,9 @@ export function RfqDetails({ rfq }: { rfq: RfqDetail }) {
           <h1 className="text-2xl font-semibold tracking-tight text-balance">
             {rfq.customer.company ?? "Unknown customer"}
           </h1>
-          <StatusBadge status={rfq.status} />
+          {rfq.outcome ? <OutcomeBadge outcome={rfq.outcome.result} /> : <StatusBadge status={rfq.status} />}
+          {!rfq.outcome && <PriorityBadge priority={rfq.priority} />}
+          {rfq.overdue && <OverdueBadge />}
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
           {rfq.rfqReference && `${rfq.rfqReference} · `}Added {formatDateTime(rfq.createdAt)}
@@ -33,6 +37,11 @@ export function RfqDetails({ rfq }: { rfq: RfqDetail }) {
             </Suspense>
           </div>
         )}
+        <div className="mt-4">
+          <Suspense fallback={<Loading label="Loading planning" />}>
+            <RfqPipeline rfq={rfq} />
+          </Suspense>
+        </div>
       </header>
 
       {rfq.injectionSuspected && (
@@ -57,16 +66,22 @@ export function RfqDetails({ rfq }: { rfq: RfqDetail }) {
               <a href={`/rfqs/${rfq.id}/document`} target="_blank" rel="noopener" className="font-medium underline">
                 {rfq.source.document.fileName}
               </a>
-              . Upload a sharper copy, or paste the text instead.
+              .{!rfq.outcome && " Upload a sharper copy, or paste the text instead."}
             </Notice>
-            <NewRfq />
+            {!rfq.outcome && <NewRfq />}
           </section>
         ) : (
           <section className="grid gap-4">
             <Notice tone="error" title="The details couldn't be extracted">
-              The original text is saved. Trying again creates a new RFQ from it.
+              The original text is saved.{!rfq.outcome && " Trying again creates a new RFQ from it."}
             </Notice>
-            <RfqForm initialText={rfq.sourceText} />
+            {rfq.outcome ? (
+              <pre className="rounded-lg border bg-muted/30 px-4 py-3 font-sans text-sm leading-relaxed wrap-break-word whitespace-pre-wrap">
+                {rfq.sourceText}
+              </pre>
+            ) : (
+              <RfqForm initialText={rfq.sourceText} />
+            )}
           </section>
         )
       ) : (
@@ -107,11 +122,14 @@ function ConfirmedValues({ rfq }: { rfq: RfqDetail }) {
         )}
       </Section>
 
-      <Section title="Products">
-        <Suspense fallback={<Loading label="Loading products" />}>
-          <ProductMatching rfq={rfq} />
-        </Suspense>
-      </Section>
+      {/* An RFQ closed before it was confirmed never got this far. */}
+      {rfq.status === "reviewed" && (
+        <Section title="Products">
+          <Suspense fallback={<Loading label="Loading products" />}>
+            <ProductMatching rfq={rfq} />
+          </Suspense>
+        </Section>
+      )}
 
       <Section title="Quote">
         <Suspense fallback={<Loading label="Loading quote" />}>

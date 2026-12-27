@@ -1,15 +1,17 @@
 import "server-only";
 import { cache } from "react";
 import { api } from "./client";
-import type { AiUsage, ApprovalQueueItem, CustomerDetail, CustomerList, Me, Permission, Team, Product, ProductList, QuoteDetail, QuoteSummary, RfqDetail, RfqList, RfqMatches, Settings } from "./types";
+import type { AiUsage, ApprovalQueueItem, CustomerDetail, CustomerList, Me, Permission, Team, Product, ProductList, QuoteDetail, QuoteSummary, RfqDetail, RfqList, RfqListQuery, RfqMatches, Settings } from "./types";
 
 /** Deduplicated within one request. */
 export const getMe = cache(() => api<Me>("/v1/me"));
 
 export const getRfq = (id: string) => api<RfqDetail>(`/v1/rfqs/${encodeURIComponent(id)}`);
 
-export const getRfqs = (cursor?: string) =>
-  api<RfqList>(`/v1/rfqs?${new URLSearchParams({ limit: "25", ...(cursor && { cursor }) })}`);
+export const getRfqs = (query: RfqListQuery) =>
+  api<RfqList>(
+    `/v1/rfqs?${new URLSearchParams([["limit", "25"], ...Object.entries(query).filter(([, value]) => value)] as [string, string][])}`,
+  );
 
 export const getRfqMatches = (id: string) => api<RfqMatches>(`/v1/rfqs/${encodeURIComponent(id)}/matches`);
 

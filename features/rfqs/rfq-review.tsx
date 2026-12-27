@@ -6,17 +6,18 @@ import { Notice } from "@/components/ui/notice";
 import type { RfqDetail } from "@/lib/api/types";
 import { ReviewForm } from "./review-form";
 
-/** Shows the review form, or `children` (the read-only values) once the RFQ is confirmed. */
+/** Shows the review form, or `children` (the read-only values) once the RFQ is confirmed or closed. */
 export function RfqReview({ rfq, children }: { rfq: RfqDetail; children: ReactNode }) {
   const [reopened, setReopened] = useState(false);
   const [saved, setSaved] = useState<string>();
-  const editing = rfq.status === "extracted" || reopened;
+  const closed = rfq.outcome !== null;
+  const editing = !closed && (rfq.status === "extracted" || reopened);
   const doc = rfq.source.document;
 
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="grid min-w-0 grid-cols-1 content-start gap-6">
-        {saved && <Notice tone="info">{saved}</Notice>}
+        {saved && !closed && <Notice tone="info">{saved}</Notice>}
         {editing ? (
           <ReviewForm
             // A new version from the server replaces whatever the form holds.
@@ -32,18 +33,20 @@ export function RfqReview({ rfq, children }: { rfq: RfqDetail; children: ReactNo
         ) : (
           <>
             {children}
-            <div>
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={() => {
-                  setSaved(undefined);
-                  setReopened(true);
-                }}
-              >
-                Edit details
-              </Button>
-            </div>
+            {!closed && (
+              <div>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={() => {
+                    setSaved(undefined);
+                    setReopened(true);
+                  }}
+                >
+                  Edit details
+                </Button>
+              </div>
+            )}
           </>
         )}
       </div>

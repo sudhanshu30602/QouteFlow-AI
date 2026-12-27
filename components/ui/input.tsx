@@ -12,6 +12,11 @@ export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
   return <textarea className={cn(fieldStyles, "py-2.5 leading-relaxed", className)} {...props} />;
 }
 
+/** The browser's own select: works with keyboards, screen readers and phones as people expect. */
+export function Select({ className, ...props }: ComponentProps<"select">) {
+  return <select className={cn(fieldStyles, "h-9", className)} {...props} />;
+}
+
 export function Field({ label, htmlFor, hint, children }: {
   label: string;
   htmlFor: string;
@@ -19,7 +24,7 @@ export function Field({ label, htmlFor, hint, children }: {
   children: React.ReactNode;
 }) {
   return (
-    <div className="grid content-start gap-1.5">
+    <div className="grid min-w-0 grid-cols-1 content-start gap-1.5">
       <label htmlFor={htmlFor} className="text-sm font-medium">
         {label}
       </label>

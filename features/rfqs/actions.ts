@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { api, attempt } from "@/lib/api/client";
-import type { ReviewInput, RfqDetail } from "@/lib/api/types";
+import type { PlanInput, ReviewInput, RfqDetail, RfqOutcome } from "@/lib/api/types";
 
 export async function extractRfq(_prev: { error?: string }, form: FormData): Promise<{ error?: string }> {
   const { data, error } = await attempt(
@@ -41,5 +41,28 @@ export async function saveReview(id: string, input: ReviewInput): Promise<{ erro
     api<RfqDetail>(`/v1/rfqs/${encodeURIComponent(id)}/review`, { method: "PUT", body: input }),
   );
   if (error) return { error: error.message, conflict: error.code === "CONFLICT" };
+  refresh();
+}
+
+const pipelineUrl = (id: string, step: "plan" | "close" | "reopen") => `/v1/rfqs/${encodeURIComponent(id)}/${step}`;
+
+/** Changes only the fields given. */
+export async function planRfq(id: string, changes: PlanInput): Promise<{ error: string } | undefined> {
+  const { error } = await attempt(api<RfqDetail>(pipelineUrl(id, "plan"), { method: "PUT", body: changes }));
+  if (error) return { error: error.message };
+  refresh();
+}
+
+export async function closeRfq(id: string, outcome: RfqOutcome, reason: string): Promise<{ error: string } | undefined> {
+  const { error } = await attempt(
+    api<RfqDetail>(pipelineUrl(id, "close"), { method: "POST", body: { outcome, reason: reason.trim() || null } }),
+  );
+  if (error) return { error: error.message };
+  refresh();
+}
+
+export async function reopenRfq(id: string): Promise<{ error: string } | undefined> {
+  const { error } = await attempt(api<RfqDetail>(pipelineUrl(id, "reopen"), { method: "POST", body: {} }));
+  if (error) return { error: error.message };
   refresh();
 }
