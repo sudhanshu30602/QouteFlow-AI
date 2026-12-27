@@ -1129,7 +1129,7 @@ integrated behavior have been checked.
   F17 Follow-ups and pipeline        In progress                   both         Follow-ups, overdue list, timeline; 6 backend tests, browser test (2026-12-27). Left: reminder alerts (with F18)
   F18 Notifications                  Not started                   —            
   F19 Reports and analytics          Not started                   —            AI usage page only; no sales reports
-  F20 Audit trail                    Not started                   —            Approval and AI-run history only
+  F20 Audit trail                    Done                          both         Append-only events for critical changes, per RFQ and workspace; 5 backend tests, browser test (2026-12-27)
   F21 AI sales assistant             Not started                   —            
   F22 Admin and integrations         Not started                   —            
 

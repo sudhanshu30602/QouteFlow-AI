@@ -55,6 +55,7 @@ async function MainNav() {
     ["/approvals", pending ? `Approvals (${pending})` : "Approvals", can.has("approveQuotes")],
     ["/ai-usage", "AI usage", true],
     ["/team", "Team", true],
+    ["/activity", "Activity", can.has("viewActivity")],
     ["/settings", "Settings", can.has("manageSettings")],
   ];
   return (

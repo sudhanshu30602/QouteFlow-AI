@@ -6,7 +6,7 @@ export type Role = "owner" | "admin" | "sales_manager" | "sales_rep" | "procurem
 
 export type Permission =
   | "manageTeam" | "manageSettings" | "editRfqs" | "assignRfqs" | "editCustomers" | "editCatalogue" | "matchProducts" | "editQuotes"
-  | "approveQuotes";
+  | "approveQuotes" | "viewActivity";
 
 export interface Membership {
   role: Role;
@@ -534,4 +534,38 @@ export interface Timeline {
   followUps: FollowUp[];
   /** Newest first. */
   events: TimelineEvent[];
+}
+
+export type ActivityAction =
+  | "rfq.created" | "rfq.extracted" | "rfq.extraction_failed" | "rfq.updated" | "rfq.confirmed" | "rfq.planned" | "rfq.customer_changed" | "rfq.closed" | "rfq.reopened"
+  | "match.suggested" | "match.decided"
+  | "quote.created" | "quote.draft_saved" | "quote.submitted" | "quote.approved" | "quote.rejected" | "quote.changes_requested" | "quote.reopened" | "quote.issued" | "quote.version_created"
+  | "email.sent" | "email.demo" | "email.failed"
+  | "follow_up.planned" | "follow_up.changed" | "follow_up.completed" | "follow_up.cancelled"
+  | "note.added"
+  | "customer.created" | "customer.updated" | "customer.archived" | "customer.restored"
+  | "product.created" | "product.updated" | "product.imported"
+  | "settings.updated"
+  | "team.created" | "team.invited" | "team.invitation_revoked" | "team.joined" | "team.role_changed" | "team.access_off" | "team.access_on";
+
+export type ActivityEntity = "rfq" | "quote" | "follow_up" | "customer" | "product" | "organization" | "member" | "invitation";
+export type ActivityValue = string | number | boolean | null;
+
+export interface ActivityEvent {
+  id: number;
+  at: string;
+  /** null: done by the system. */
+  actor: { id: string; email: string | null } | null;
+  action: ActivityAction;
+  entity: { type: ActivityEntity; id: string; label: string | null };
+  rfqId: string | null;
+  /** Without from and to: it changed, but the value is private and wasn't recorded. */
+  changes: { field: string; from?: ActivityValue; to?: ActivityValue }[];
+  details: Record<string, ActivityValue>;
+}
+
+export interface ActivityList {
+  /** Newest first. */
+  items: ActivityEvent[];
+  nextBefore: number | null;
 }

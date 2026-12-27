@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { Notice } from "@/components/ui/notice";
 import { Loading } from "@/components/ui/skeleton";
 import { ProductMatching } from "@/features/matching/product-matching";
+import { RfqHistory } from "@/features/activity/rfq-history";
 import { RfqFollowUps, RfqTimeline } from "@/features/followups/rfq-timeline";
 import { RfqCustomer } from "@/features/customers/rfq-customer";
 import { RfqQuote } from "@/features/quotes/rfq-quote";
@@ -103,6 +104,12 @@ export function RfqDetails({ rfq }: { rfq: RfqDetail }) {
       <Section title="Timeline">
         <Suspense fallback={<Loading label="Loading timeline" />}>
           <RfqTimeline rfqId={rfq.id} />
+        </Suspense>
+      </Section>
+
+      <Section title="History">
+        <Suspense fallback={<Loading label="Loading history" />}>
+          <RfqHistory rfqId={rfq.id} />
         </Suspense>
       </Section>
     </div>
