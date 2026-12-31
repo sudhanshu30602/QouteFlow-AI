@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { SignOutButton } from "@/features/auth/sign-out-button";
+import { MainMenu } from "@/components/nav/main-menu";
 import { NotificationBell } from "@/features/notifications/bell";
 import { attempt } from "@/lib/api/client";
 import { getApprovals, getFollowUps, getMe, getUnreadCount } from "@/lib/api/queries";
@@ -55,29 +56,24 @@ async function MainNav() {
   ]);
   const pending = approvals?.data?.items.length ?? 0;
   const overdue = mine?.data?.counts.overdue ?? 0;
-  const links: [string, string, boolean][] = [
-    ["/dashboard", "Dashboard", true],
-    ["/rfqs", "RFQs", true],
-    ["/follow-ups", overdue ? `Follow-ups (${overdue} overdue)` : "Follow-ups", true],
-    ["/customers", "Customers", true],
-    ["/products", "Products", true],
-    ["/quotes", "Quotes", true],
-    ["/approvals", pending ? `Approvals (${pending})` : "Approvals", can.has("approveQuotes")],
-    ["/ai-usage", "AI usage", true],
-    ["/team", "Team", true],
-    ["/activity", "Activity", can.has("viewActivity")],
-    ["/settings", "Settings", can.has("manageSettings")],
-  ];
+  const link = (href: string, label: string, show = true) => (show ? [{ href, label }] : []);
   return (
-    // Scrolls inside the header on narrow screens, so the page itself never gets wider than the screen.
-    <nav aria-label="Main" className="flex min-w-0 gap-3 overflow-x-auto py-2 text-sm whitespace-nowrap">
-      {links
-        .filter(([, , show]) => show)
-        .map(([href, label]) => (
-          <Link key={href} href={href} className="hover:underline">
-            {label}
-          </Link>
-        ))}
-    </nav>
+    <MainMenu
+      main={[
+        ...link("/dashboard", "Dashboard"),
+        ...link("/rfqs", "RFQs"),
+        ...link("/follow-ups", overdue ? `Follow-ups (${overdue} overdue)` : "Follow-ups"),
+        ...link("/quotes", "Quotes"),
+        ...link("/approvals", pending ? `Approvals (${pending})` : "Approvals", can.has("approveQuotes")),
+      ]}
+      more={[
+        ...link("/customers", "Customers"),
+        ...link("/products", "Products"),
+        ...link("/team", "Team"),
+        ...link("/activity", "Activity", can.has("viewActivity")),
+        ...link("/ai-usage", "AI usage"),
+        ...link("/settings", "Settings", can.has("manageSettings")),
+      ]}
+    />
   );
 }

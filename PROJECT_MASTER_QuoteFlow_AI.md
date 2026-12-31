@@ -1119,7 +1119,7 @@ integrated behavior have been checked.
   F07 RFQ intake                     In progress                   both         Paste or upload PDF/image; owner, priority and due date set on the RFQ page; no intake channel yet
   F08 RFQ list and details           Done                          both         Search, filters, owner, priority, due date, close/reopen; 8 tests, browser test (2026-12-27); activity on the RFQ with F20
   F09 AI extraction                  Verified                      backend      Evals: dev 99.5%, holdout 98.8%; documents 99.4–99.7%
-  F10 RFQ review and clarification   In progress                   both         Review/confirm done; AI-drafted clarification messages not started
+  F10 RFQ review and clarification   Done                          both         Review/confirm; AI-worded questions, sent messages and answers recorded; 6 backend tests, browser test (2026-12-31)
   F11 Product matching               Verified                      both         Holdout 92.3% fully correct, 0 wrong suggestions
   F12 Pricing calculations           Verified                      backend      Integer engine, 13 tests
   F13 Quotation builder              Verified                      both         Versions, server totals; browser test end to end

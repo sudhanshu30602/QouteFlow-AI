@@ -172,6 +172,7 @@ function Steps({ u }: { u: AiUsage }) {
   const rows: [string, { runs: number; latencyP50Ms: number | null; latencyP95Ms: number | null; inputTokens: number; outputTokens: number }, string][] = [
     ["Read documents", u.transcription, `${n(u.transcription.failed)} failed · ${n(u.transcription.retries)} retries`],
     ["Extract fields", u.extraction, `${n(u.extraction.failed)} failed · ${n(u.extraction.retries)} retries`],
+    ["Word customer questions", u.clarification, `${n(u.clarification.failed)} failed · ${n(u.clarification.retries)} retries`],
     ["Compare products", u.matching, `${n(u.matching.degraded)} with AI unavailable`],
   ];
   return (

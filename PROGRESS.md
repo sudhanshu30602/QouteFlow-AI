@@ -3,7 +3,7 @@
 > Maintained by **Jr**. Updated after every task. Spec: `PROJECT_MASTER_QuoteFlow_AI.md`.
 
 ## Current focus
-**Works:** sign in → paste or upload RFQ → extract → link to a customer → assign an owner, priority and due date → review → confirm → match products → build quote → approval when the rules require it → issue → PDF → email it to the customer → plan follow-ups and keep a timeline → new versions → close as won or lost. Customers with history, team roles and invitations. Activity history for every critical change. In-app notifications. Dashboard as the start page. **Next:** sales reports (F19) or AI-drafted clarification messages (rest of F10).
+**Works:** sign in → paste or upload RFQ → extract → link to a customer → assign an owner, priority and due date → review → confirm → match products → build quote → approval when the rules require it → issue → PDF → email it to the customer → plan follow-ups and keep a timeline → new versions → close as won or lost. Customers with history, team roles and invitations. Activity history for every critical change. In-app notifications. Dashboard as the start page. Questions for the customer worded by AI. **Next:** finish the client demo version.
 
 The extraction engine, evals and their results live in the backend repo (`quoteflow-ai-backend`): `src/extraction/`, `evals/`. The frontend never calls the AI provider. Removed from here on 2026-12-15; git history keeps them.
 
@@ -18,7 +18,7 @@ T1–T8 done and merged (PR #1): zod schema, Gemini extractor, 8-case eval set, 
 | 3 | Remove duplicate extraction code from the frontend | ✅ Done | branch `chore/remove-extraction-duplicate` |
 | 4 | Sign up / in / out, create workspace, RFQ list, paste RFQ, result screens | ✅ Done · real Supabase sign-up not yet tested | `features/auth`, `features/rfqs`, `lib/api` (branch `feat/auth-and-rfq-screens`) |
 | 5 | RFQ review: correct and confirm extracted fields (F10) | ✅ Done | `features/rfqs/review-form.tsx`, `rfq-review.tsx` (branch `feat/rfq-review`) |
-| 6 | F10 rest: AI-drafted clarification messages, record questions sent and answers received | ⬜ Not started | — |
+| 6 | F10 rest: AI-drafted clarification messages, record questions sent and answers received | ✅ Done, see 24 | — |
 | 7 | Product catalogue: list, search, add, edit, CSV import (F06) | ✅ Done | `features/products` (branch `feat/catalogue-matching`) |
 | 8 | Product matching on confirmed RFQs: suggestions, choose, change, nothing fits (F11) | ✅ Done · holdout 92.3% fully correct, 0 wrong suggestions (details in backend `evals/matching/README.md`) | `features/matching` (branch `feat/catalogue-matching`) |
 | 9 | Workspace settings: currency, default tax, member discount limit, validity, seller details (F12) | ✅ Done | `features/settings`, `/settings` (branch `feat/pricing-quotes`) |
@@ -36,6 +36,7 @@ T1–T8 done and merged (PR #1): zod schema, Gemini extractor, 8-case eval set, 
 | 21 | Activity history: latest changes on each RFQ with a full history page, and a workspace activity page for owners and admins with filters by kind and person; before/after in plain words, private values never shown (F20) | ✅ Done · browser test passed as owner and viewer, desktop and phone · needs backend `feat/activity-history` · migration `0012` applied 2026-12-27 | `features/activity/`, `app/(app)/activity/`, `app/(app)/rfqs/[id]/history/` (branch `feat/activity-history`, on top of `feat/follow-ups`) |
 | 22 | Notifications: bell with the unread count (checked every minute without touching open forms), page with all/unread, read/unread, mark all read, and a page to turn kinds off (F18) | ✅ Done · browser test passed (35 checks, sales rep, manager and viewer, desktop and phone) · needs backend `feat/notifications` · migration `0013` applied to the QuoteFlow DB 2026-12-31 | `features/notifications/`, `app/(app)/notifications/` (branch `feat/notifications`, on top of `feat/activity-history`) |
 | 23 | Dashboard, now the start page after sign-in: your work, workspace counts that open the matching list, open RFQs by status, quote values per currency, results of the last 30 days, recent activity for owners and admins (F04) | ✅ Done · browser test passed (35 checks; owner, sales rep, viewer and an empty workspace; desktop and phone) · needs backend `feat/dashboard` · no migration | `app/(app)/dashboard/`, `features/dashboard/` (branch `feat/dashboard`) |
+| 24 | Questions for the customer: choose open questions, AI words them, edit, send from your own email and record it, then record the answer and settle questions (F10). Shorter top menu with More, one Menu on phones | ✅ Done · browser test passed (27 checks; sales rep, owner, viewer; fake AI) · live AI wording 43/43 questions, no invented numbers · needs backend `feat/clarifications` · migration `0014` **not applied yet** | `features/clarifications/`, `components/nav/main-menu.tsx` (branch `feat/clarifications`) |
 
 **Decisions (2026-12-14):** backend = **separate TypeScript project** (reuses Step 0 code); DB = **Supabase Postgres** (+ pgvector, storage later). **Node 22 required** (supabase-js needs native WebSocket; `.nvmrc`).
 

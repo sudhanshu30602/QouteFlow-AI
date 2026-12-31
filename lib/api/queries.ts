@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { api } from "./client";
-import type { ActivityEntity, ActivityList, AiUsage, ApprovalQueueItem, CustomerDetail, CustomerList, Dashboard, FollowUpList, Me, NotificationKind, NotificationList, Permission, Team, Product, ProductList, QuoteDetail, QuoteEmails, QuoteSummary, RfqDetail, RfqList, RfqListQuery, RfqMatches, Settings, Timeline, UnreadCount } from "./types";
+import type { ActivityEntity, ActivityList, AiUsage, ApprovalQueueItem, Clarification, CustomerDetail, CustomerList, Dashboard, FollowUpList, Me, NotificationKind, NotificationList, Permission, Team, Product, ProductList, QuoteDetail, QuoteEmails, QuoteSummary, RfqDetail, RfqList, RfqListQuery, RfqMatches, Settings, Timeline, UnreadCount } from "./types";
 
 /** Deduplicated within one request. */
 export const getMe = cache(() => api<Me>("/v1/me"));
@@ -85,6 +85,10 @@ export const getNotifications = ({ unread, before }: { unread?: boolean; before?
 export const getUnreadCount = () => api<UnreadCount>("/v1/notifications/unread-count");
 
 export const getNotificationPreferences = () => api<{ muted: NotificationKind[] }>("/v1/notifications/preferences");
+
+/** Newest first. */
+export const getClarifications = (rfqId: string) =>
+  api<{ items: Clarification[] }>(`/v1/rfqs/${encodeURIComponent(rfqId)}/clarifications`);
 
 export const getDashboard = () => api<Dashboard>("/v1/dashboard");
 

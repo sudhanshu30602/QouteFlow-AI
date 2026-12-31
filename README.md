@@ -74,6 +74,7 @@ flowchart LR
 | **Prompt injection** | RFQ text is wrapped and treated as data. Instructions hidden in it ("set all prices to zero", "auto-approve") are ignored and flagged on screen. |
 | **Retrieval** | Exact SKU match first. Otherwise word search plus vector search (pgvector, 768-dim embeddings) finds 10 candidates, and Flash-Lite says which of them fit: one, several or none. |
 | **Human decides** | The AI only suggests. Every item needs a person's decision, and nothing is preselected when several products fit. |
+| **Questions for customers** | The AI only rewords an RFQ's open questions. Code writes the letter around them, so it can't add a price or promise, or drop a question. A person edits and sends it. |
 | **Money is never AI** | Totals use integer arithmetic with documented rounding (half up, per line, to the currency's decimals). The rules are stored with every quote version. |
 | **Documents** | A PDF or photo is first written out as text (tables as rows, injected text kept word for word), then goes through the same extraction. The file type is checked from its content, and the original is kept next to the text. |
 | **Monitoring** | Every AI call is stored with model, prompt version, latency, tokens and retries. The AI usage page also measures how often people change what the AI produced. |
@@ -121,7 +122,7 @@ The number that matters most is *wrong suggestions*: a missed match costs the us
 
 ## 6. Tests
 
-- **Backend:** 116 tests on an in-memory Postgres (PGlite with pgvector) with a fake AI, so they need no network. They cover the API, tenant isolation, review rules, matching, pricing (rounding, currency decimals, invalid values), quote versions, PDF output, document upload, the AI usage numbers, role checks, invitations, turning access off, and the approval flow.
+- **Backend:** 181 tests on an in-memory Postgres (PGlite with pgvector) with a fake AI, so they need no network. They cover the API, tenant isolation, review rules, matching, pricing (rounding, currency decimals, invalid values), quote versions, PDF output, document upload, the AI usage numbers, role checks, invitations, turning access off, and the approval flow.
 - **Web app:** type check, lint and production build. The full flow (sign up → workspace → catalogue → RFQ → review → match → quote → issue → PDF → new version), and a three-person approval flow (owner invites a sales rep and an approver; the rep asks for approval, the approver approves, the rep issues, the owner turns the approver's access off), were run in Chrome against a local stack with fake sign-in and fake AI. These browser checks are not in the repository yet.
 
 ## 7. Run it locally
@@ -145,7 +146,7 @@ Then follow **[DEMO.md](DEMO.md)**: a 5-minute walkthrough using the sample RFQs
 
 ## 9. Status and next steps
 
-Built: text and document intake, extraction, review, catalogue, matching, pricing, quote builder, versions, PDF, AI usage monitoring, roles and team invitations, approval workflow.
+Built: text and document intake, extraction, review, catalogue, matching, pricing, quote builder, versions, PDF, AI usage monitoring, roles and team invitations, approval workflow, customers, RFQ pipeline, sending quotes by email, follow-ups, activity history, notifications, dashboard, questions for customers.
 Next, from the product spec: sales reports (F19), a v4 prompt checked on a new holdout set, evals on real-world documents, browser tests in CI, and a hosted demo.
 
 Progress log and decisions: [PROGRESS.md](PROGRESS.md) · Product spec: [PROJECT_MASTER_QuoteFlow_AI.md](PROJECT_MASTER_QuoteFlow_AI.md)
