@@ -5,7 +5,12 @@ import { buttonVariants } from "@/components/ui/button";
 export const readBefore = (value: string | string[] | undefined) =>
   typeof value === "string" && /^[1-9]\d{0,14}$/.test(value) ? Number(value) : undefined;
 
-export function ActivityPages({ url, before, next }: { url: (before?: number) => string; before?: number; next: number | null }) {
+export function ActivityPages({ url, before, next, older = "Older activity" }: {
+  url: (before?: number) => string;
+  before?: number;
+  next: number | null;
+  older?: string;
+}) {
   if (!before && !next) return null;
   return (
     <div className="flex gap-2">
@@ -16,7 +21,7 @@ export function ActivityPages({ url, before, next }: { url: (before?: number) =>
       )}
       {next && (
         <Link href={url(next)} className={buttonVariants({ variant: "outline" })}>
-          Older activity
+          {older}
         </Link>
       )}
     </div>

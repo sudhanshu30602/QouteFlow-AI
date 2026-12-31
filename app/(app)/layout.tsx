@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { SignOutButton } from "@/features/auth/sign-out-button";
+import { NotificationBell } from "@/features/notifications/bell";
 import { attempt } from "@/lib/api/client";
-import { getApprovals, getFollowUps, getMe } from "@/lib/api/queries";
+import { getApprovals, getFollowUps, getMe, getUnreadCount } from "@/lib/api/queries";
 import { ROLE_INFO } from "@/features/team/roles";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
@@ -21,6 +22,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
               <WorkspaceName />
             </Suspense>
           </span>
+          <Suspense>
+            <Notifications />
+          </Suspense>
           <SignOutButton />
         </div>
       </header>
@@ -34,6 +38,11 @@ async function WorkspaceName() {
   const m = me?.membership;
   if (!m) return null; // pages report errors themselves
   return `${m.organization.name} · ${ROLE_INFO[m.role].label}`;
+}
+
+async function Notifications() {
+  const { data } = await attempt(getUnreadCount());
+  return <NotificationBell latest={data} />;
 }
 
 /** Links follow the member's role; the backend refuses anything the role can't do anyway. */

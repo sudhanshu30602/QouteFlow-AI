@@ -569,3 +569,30 @@ export interface ActivityList {
   items: ActivityEvent[];
   nextBefore: number | null;
 }
+
+export type NotificationKind = "rfq_assigned" | "follow_up_assigned" | "approval_requested" | "approval_decided" | "follow_up_overdue" | "rfq_due";
+
+export interface AppNotification {
+  id: number;
+  kind: NotificationKind;
+  at: string;
+  read: boolean;
+  /** null: a date reminder. */
+  actor: { id: string; email: string | null } | null;
+  rfq: { id: string; customer: string | null; reference: string | null };
+  quote: { id: string; number: string; version: number | null } | null;
+  followUp: { id: string; title: string } | null;
+  decision: "approved" | "rejected" | "changes_requested" | null;
+  /** YYYY-MM-DD, as it was when the notification was made. */
+  dueDate: string | null;
+}
+
+export interface UnreadCount {
+  unread: number;
+}
+
+export interface NotificationList extends UnreadCount {
+  /** Newest first. */
+  items: AppNotification[];
+  nextBefore: number | null;
+}

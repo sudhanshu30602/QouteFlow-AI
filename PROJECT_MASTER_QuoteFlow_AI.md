@@ -1117,7 +1117,7 @@ integrated behavior have been checked.
   F05 Customers                      Verified                      both         CRUD, archive, duplicate rule, RFQ link, history; 11 tests, browser test (2026-12-22)
   F06 Product catalogue              Verified                      both         CRUD, search, CSV import; tests, browser test
   F07 RFQ intake                     In progress                   both         Paste or upload PDF/image; owner, priority and due date set on the RFQ page; no intake channel yet
-  F08 RFQ list and details           In progress                   both         Search, filters, owner, priority, due date, close/reopen; 8 tests, browser test (2026-12-27). Left: activity on the RFQ (F20)
+  F08 RFQ list and details           Done                          both         Search, filters, owner, priority, due date, close/reopen; 8 tests, browser test (2026-12-27); activity on the RFQ with F20
   F09 AI extraction                  Verified                      backend      Evals: dev 99.5%, holdout 98.8%; documents 99.4–99.7%
   F10 RFQ review and clarification   In progress                   both         Review/confirm done; AI-drafted clarification messages not started
   F11 Product matching               Verified                      both         Holdout 92.3% fully correct, 0 wrong suggestions
@@ -1126,8 +1126,8 @@ integrated behavior have been checked.
   F14 Approval workflow              Verified                      both         Rules, decisions, history; 5 tests, browser test
   F15 Quotation document             Verified                      both         PDF from stored version; preview = download
   F16 Sending and communication      In progress                   both         Send, demo mode, history, safe retry; 15 tests, browser test (2026-12-27). Left: a real send with Resend, editable templates
-  F17 Follow-ups and pipeline        In progress                   both         Follow-ups, overdue list, timeline; 6 backend tests, browser test (2026-12-27). Left: reminder alerts (with F18)
-  F18 Notifications                  Not started                   —            
+  F17 Follow-ups and pipeline        Done                          both         Follow-ups, overdue list, timeline; 6 backend tests, browser test (2026-12-27); reminders with F18
+  F18 Notifications                  Done                          both         In-app: assignments, approvals, overdue follow-ups, due dates; read state, preferences; 10 backend tests, browser test (2026-12-27)
   F19 Reports and analytics          Not started                   —            AI usage page only; no sales reports
   F20 Audit trail                    Done                          both         Append-only events for critical changes, per RFQ and workspace; 5 backend tests, browser test (2026-12-27)
   F21 AI sales assistant             Not started                   —            
