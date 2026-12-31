@@ -122,7 +122,7 @@ The number that matters most is *wrong suggestions*: a missed match costs the us
 
 ## 6. Tests
 
-- **Backend:** 181 tests on an in-memory Postgres (PGlite with pgvector) with a fake AI, so they need no network. They cover the API, tenant isolation, review rules, matching, pricing (rounding, currency decimals, invalid values), quote versions, PDF output, document upload, the AI usage numbers, role checks, invitations, turning access off, and the approval flow.
+- **Backend:** 183 tests on an in-memory Postgres (PGlite with pgvector) with a fake AI, so they need no network. They cover the API, tenant isolation, review rules, matching, pricing (rounding, currency decimals, invalid values), quote versions, PDF output, document upload, the AI usage numbers, role checks, invitations, turning access off, and the approval flow.
 - **Web app:** type check, lint and production build. The full flow (sign up → workspace → catalogue → RFQ → review → match → quote → issue → PDF → new version), and a three-person approval flow (owner invites a sales rep and an approver; the rep asks for approval, the approver approves, the rep issues, the owner turns the approver's access off), were run in Chrome against a local stack with fake sign-in and fake AI. These browser checks are not in the repository yet.
 
 ## 7. Run it locally

@@ -6,6 +6,26 @@ A script for showing the app from a pasted email to a quotation PDF. Each step l
 
 ---
 
+**Ready-made workspace (recommended):** sign up with an account that has no workspace yet, confirm the email, and stop at the welcome page. Then run this in the backend folder (about 90 seconds, real AI):
+
+```bash
+npm run demo:seed -- demo@your-domain.example
+```
+
+It creates *Meridian Industrial Supplies* with the 76-product catalogue, 7 customers and 8 RFQs, one at every stage. All of it is made up, and no email is sent. Skip step 1 below, start on the **Dashboard**, and use these:
+
+| Show | Open |
+|---|---|
+| AI suggestions waiting for a person | Deccan Cold Storage |
+| Questions sent to a customer | Greenleaf Interiors |
+| A discount that needs approval | **Approvals** → Konkan Fabricators |
+| A sent quote with an overdue follow-up | Sahyadri Electricals |
+| Won and lost | **RFQs → Closed** |
+
+Then paste sample 1 live from step 2. The teammates Priya and Arjun are only names in the data: nobody can sign in as them.
+
+---
+
 ## 1. Set up the workspace (30 s, once)
 
 1. Open **Settings**. Enter currency `INR`, default tax `18`, max discount `10`, valid for `30` days, and a legal name such as `Acme Industrial Supplies Pvt Ltd`. Click **Save settings**.
