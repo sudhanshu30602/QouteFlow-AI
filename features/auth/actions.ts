@@ -51,7 +51,7 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
   const supabase = createClient(await cookies());
   const { error } = await supabase.auth.signInWithPassword(input.data);
   if (error) return { error: messageFor(error), email };
-  redirect("/rfqs");
+  redirect("/dashboard");
 }
 
 export async function signUp(_prev: FormState, form: FormData): Promise<FormState> {
@@ -83,5 +83,5 @@ export async function createWorkspace(_prev: FormState, form: FormData): Promise
   );
   // ALREADY_MEMBER: a second tab or double submit got there first.
   if (error && error.code !== "ALREADY_MEMBER") return { error: error.message };
-  redirect("/rfqs");
+  redirect("/dashboard");
 }

@@ -596,3 +596,35 @@ export interface NotificationList extends UnreadCount {
   items: AppNotification[];
   nextBefore: number | null;
 }
+
+export interface FollowUpCounts {
+  overdue: number;
+  today: number;
+  upcoming: number;
+}
+
+export interface CurrencyAmount {
+  currency: string;
+  count: number;
+  value: number;
+}
+
+/** Every number is defined in the backend's src/dashboard/schemas.ts. Days are UTC. */
+export interface Dashboard {
+  /** Open RFQs only. */
+  rfqs: {
+    open: number;
+    new: number;
+    /** YYYY-MM-DD */
+    newSince: string;
+    unassigned: number;
+    overdue: number;
+    dueSoon: number;
+    byStatus: Record<RfqStatus, number>;
+  };
+  followUps: FollowUpCounts;
+  mine: { open: number; overdue: number; dueSoon: number; followUps: FollowUpCounts };
+  /** Latest versions, on open RFQs. */
+  quotes: { status: QuoteStatus; count: number; amounts: CurrencyAmount[] }[];
+  results: { since: string; won: number; lost: number; other: number; wonAmounts: CurrencyAmount[] };
+}

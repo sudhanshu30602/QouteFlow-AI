@@ -29,7 +29,7 @@ export default function WelcomePage() {
 async function Workspace() {
   const { data: me, error } = await attempt(getMe());
   if (error) return <Notice tone="error">{error.message}</Notice>;
-  if (me.membership) redirect(me.membership.deactivated ? "/no-access" : "/rfqs");
+  if (me.membership) redirect(me.membership.deactivated ? "/no-access" : "/dashboard");
   return (
     <>
       {me.invitations.length > 0 && <Invitations invitations={me.invitations} />}

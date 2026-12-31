@@ -11,7 +11,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
     <>
       <header className="border-b">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-3 px-4">
-          <Link href="/rfqs" className="text-sm font-semibold tracking-tight">
+          <Link href="/dashboard" className="text-sm font-semibold tracking-tight">
             QuoteFlow
           </Link>
           <Suspense fallback={<nav aria-label="Main" className="flex gap-3 text-sm" />}>
@@ -56,6 +56,7 @@ async function MainNav() {
   const pending = approvals?.data?.items.length ?? 0;
   const overdue = mine?.data?.counts.overdue ?? 0;
   const links: [string, string, boolean][] = [
+    ["/dashboard", "Dashboard", true],
     ["/rfqs", "RFQs", true],
     ["/follow-ups", overdue ? `Follow-ups (${overdue} overdue)` : "Follow-ups", true],
     ["/customers", "Customers", true],

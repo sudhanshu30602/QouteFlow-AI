@@ -43,7 +43,7 @@ export const updateSession = async (request: NextRequest) => {
 
   const path = request.nextUrl.pathname;
   const target =
-    !user && !isPublic(path) ? "/login" : user && SIGNED_OUT_ONLY.includes(path) ? "/rfqs" : null;
+    !user && !isPublic(path) ? "/login" : user && SIGNED_OUT_ONLY.includes(path) ? "/dashboard" : null;
   if (!target) return supabaseResponse;
 
   const redirect = NextResponse.redirect(new URL(target, request.url));

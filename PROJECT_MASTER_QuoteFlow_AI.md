@@ -1113,7 +1113,7 @@ integrated behavior have been checked.
   F01 Authentication                 In progress                   both         Sign up/in/out work against a local Supabase Auth stand-in; no password reset; real sign-up untested
   F02 Organization settings          Verified                      both         Workspace + quote settings; backend tests, browser test
   F03 Users and roles                Verified                      both         7 roles, invitations, access off; 4 tests, browser test (3 people)
-  F04 Dashboard                      Not started                   —            
+  F04 Dashboard                      Done                          both         Counts, own work, quote values, 30-day results, recent activity; definitions in backend src/dashboard/schemas.ts; 5 backend tests, browser test (2026-12-31)
   F05 Customers                      Verified                      both         CRUD, archive, duplicate rule, RFQ link, history; 11 tests, browser test (2026-12-22)
   F06 Product catalogue              Verified                      both         CRUD, search, CSV import; tests, browser test
   F07 RFQ intake                     In progress                   both         Paste or upload PDF/image; owner, priority and due date set on the RFQ page; no intake channel yet

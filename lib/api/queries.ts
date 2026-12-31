@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { api } from "./client";
-import type { ActivityEntity, ActivityList, AiUsage, ApprovalQueueItem, CustomerDetail, CustomerList, FollowUpList, Me, NotificationKind, NotificationList, Permission, Team, Product, ProductList, QuoteDetail, QuoteEmails, QuoteSummary, RfqDetail, RfqList, RfqListQuery, RfqMatches, Settings, Timeline, UnreadCount } from "./types";
+import type { ActivityEntity, ActivityList, AiUsage, ApprovalQueueItem, CustomerDetail, CustomerList, Dashboard, FollowUpList, Me, NotificationKind, NotificationList, Permission, Team, Product, ProductList, QuoteDetail, QuoteEmails, QuoteSummary, RfqDetail, RfqList, RfqListQuery, RfqMatches, Settings, Timeline, UnreadCount } from "./types";
 
 /** Deduplicated within one request. */
 export const getMe = cache(() => api<Me>("/v1/me"));
@@ -75,7 +75,7 @@ export const getRfqActivity = (rfqId: string, query: { before?: number; limit?: 
   api<ActivityList>(`/v1/rfqs/${encodeURIComponent(rfqId)}/activity?${activityQuery(query)}`);
 
 /** Owners and admins only. */
-export const getActivity = (query: { entity?: ActivityEntity; actor?: string; before?: number }) =>
+export const getActivity = (query: { entity?: ActivityEntity; actor?: string; before?: number; limit?: number }) =>
   api<ActivityList>(`/v1/activity?${activityQuery(query)}`);
 
 /** The signed-in person's own. */
@@ -85,6 +85,8 @@ export const getNotifications = ({ unread, before }: { unread?: boolean; before?
 export const getUnreadCount = () => api<UnreadCount>("/v1/notifications/unread-count");
 
 export const getNotificationPreferences = () => api<{ muted: NotificationKind[] }>("/v1/notifications/preferences");
+
+export const getDashboard = () => api<Dashboard>("/v1/dashboard");
 
 export const getAiUsage = (days: number) => api<AiUsage>(`/v1/ai-usage?days=${days}`);
 
