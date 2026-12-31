@@ -110,6 +110,7 @@ function Row({ rfq, you }: { rfq: RfqSummary; you: string | undefined }) {
           <span className="block text-xs text-muted-foreground">
             {owner ? (owner.id === you ? "You" : (owner.email ?? "Unknown email")) : "Unassigned"}
             {rfq.dueDate && ` · Quote due ${formatDate(rfq.dueDate)}`}
+            {rfq.nextFollowUp && !rfq.outcome && ` · Follow-up due ${formatDate(rfq.nextFollowUp)}`}
           </span>
         </span>
         <span className="flex flex-wrap gap-1.5">

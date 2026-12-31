@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { api, attempt } from "@/lib/api/client";
 import { getQuotes } from "@/lib/api/queries";
-import type { ChargeInput, PricePreview, QuoteDetail, QuoteLineInput } from "@/lib/api/types";
+import type { ChargeInput, PricePreview, QuoteDetail, QuoteEmail, QuoteLineInput, SendQuoteInput } from "@/lib/api/types";
 
 export interface ActionError {
   error: string;
@@ -91,6 +91,23 @@ export async function decideApproval(
 
 export async function reopenQuote(id: string, updatedAt: string): Promise<ActionError | undefined> {
   const { error } = await attempt(api<QuoteDetail>(quoteUrl(id, "/reopen"), { method: "POST", body: { updatedAt } }));
+  if (error) return { error: error.message, code: error.code };
+  refresh();
+}
+
+/** The answer says what really happened to the email: sent, demo (nothing sent) or failed. */
+export async function sendQuote(id: string, body: SendQuoteInput): Promise<{ status: QuoteEmail["status"] } | ActionError> {
+  const { data, error } = await attempt(api<QuoteEmail>(quoteUrl(id, "/emails"), { method: "POST", body }));
+  if (error) return { error: error.message, code: error.code };
+  refresh();
+  return { status: data.status };
+}
+
+/** A retry that fails again shows its reason in the list. */
+export async function retryEmail(id: string, emailId: string): Promise<ActionError | undefined> {
+  const { error } = await attempt(
+    api<QuoteEmail>(quoteUrl(id, `/emails/${encodeURIComponent(emailId)}/retry`), { method: "POST", body: {} }),
+  );
   if (error) return { error: error.message, code: error.code };
   refresh();
 }

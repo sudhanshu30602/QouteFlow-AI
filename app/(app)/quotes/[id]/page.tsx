@@ -8,6 +8,7 @@ import { Loading } from "@/components/ui/skeleton";
 import { pdfUrl } from "@/features/quotes/format";
 import { ApprovalHistory, ApprovalPanel } from "@/features/quotes/approval-panel";
 import { NewVersionButton } from "@/features/quotes/new-version-button";
+import { QuoteSending } from "@/features/quotes/quote-sending";
 import { QuoteBuilder } from "@/features/quotes/quote-builder";
 import { QuoteStatusBadge } from "@/features/quotes/status-badge";
 import { QuoteView } from "@/features/quotes/quote-view";
@@ -129,6 +130,9 @@ async function Quote({ params, searchParams }: Pick<PageProps<"/quotes/[id]">, "
             />
           )}
           <QuoteView quote={quote} />
+          <Suspense fallback={<Loading label="Loading emails" />}>
+            <QuoteSending quoteId={quote.id} canSend={isLatest && v.status === "issued" && canEdit} />
+          </Suspense>
           {v.status === "issued" && v.approval.history.length > 0 && (
             <section className="grid gap-3">
               <h2 className="text-base font-semibold">Approval</h2>

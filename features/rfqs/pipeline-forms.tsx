@@ -1,31 +1,18 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
 import type { PlanInput, RfqOutcome, RfqPriority } from "@/lib/api/types";
 import { closeRfq, planRfq, reopenRfq } from "./actions";
 import { OUTCOMES, PRIORITIES } from "./pipeline-info";
+import { useAction } from "./use-action";
 
 export interface OwnerOption {
   /** Empty: unassigned. */
   value: string;
   label: string;
-}
-
-/** Runs an action and keeps its error. On success the page re-renders with the saved values. */
-function useAction() {
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string>();
-  const run = (action: () => Promise<{ error: string } | undefined>) => {
-    setError(undefined);
-    start(async () => {
-      const result = await action();
-      start(() => setError(result?.error));
-    });
-  };
-  return { pending, error, run };
 }
 
 export function PlanForm({ id, saved, owners, overdue }: {

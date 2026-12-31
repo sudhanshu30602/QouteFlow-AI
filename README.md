@@ -146,6 +146,6 @@ Then follow **[DEMO.md](DEMO.md)**: a 5-minute walkthrough using the sample RFQs
 ## 9. Status and next steps
 
 Built: text and document intake, extraction, review, catalogue, matching, pricing, quote builder, versions, PDF, AI usage monitoring, roles and team invitations, approval workflow.
-Next, from the product spec: sending quotes and keeping the communication history (F16), follow-ups (F17), a v4 prompt checked on a new holdout set, evals on real-world documents, browser tests in CI, and a hosted demo.
+Next, from the product spec: a dashboard (F04) and sales reports (F19), a v4 prompt checked on a new holdout set, evals on real-world documents, browser tests in CI, and a hosted demo.
 
 Progress log and decisions: [PROGRESS.md](PROGRESS.md) · Product spec: [PROJECT_MASTER_QuoteFlow_AI.md](PROJECT_MASTER_QuoteFlow_AI.md)
