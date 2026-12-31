@@ -5,10 +5,11 @@ import { useEffect, useId, useRef, useState, useTransition, type ComponentProps,
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
-import type { ReviewInput, RfqDetail, RfqHeaderValues, RfqItemValues } from "@/lib/api/types";
+import type { ReviewInput, RfqDetail, RfqHeaderValues, RfqItemValues, Span } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 import { saveReview } from "./actions";
 import { AiRead, EditedTag } from "./edited";
+import { SourceButton } from "./evidence";
 import { sameText } from "./format";
 
 /** Form state is text, so a half-typed number is never lost. */
@@ -72,6 +73,7 @@ export function ReviewForm({ rfq, onChange, onSaved, onCancel }: {
   const field = (name: keyof Header) => ({
     value: header[name],
     ai: ai ? ai[name] : undefined,
+    source: rfq.evidence?.header[name],
     onValue: (value: string) => {
       setHeader((h) => ({ ...h, [name]: value }));
       changed();
@@ -206,9 +208,12 @@ export function ReviewForm({ rfq, onChange, onSaved, onCancel }: {
             {items.map((item, n) => {
               const original = item.extractedIndex === null ? undefined : rfq.extracted?.items[item.extractedIndex];
               const aiItem = original && itemToForm(original);
+              const evidence = item.extractedIndex === null ? undefined : rfq.evidence?.items[item.extractedIndex];
               const itemField = (name: keyof ItemFields) => ({
                 value: item[name],
                 ai: aiItem?.[name],
+                source: name === "specs" ? undefined : evidence?.[name],
+                place: `item ${n + 1}`,
                 onValue: (value: string) => updateItem(item.key, { [name]: value }),
               });
               return (
@@ -355,13 +360,17 @@ type ReviewFieldProps = Omit<ComponentProps<"input">, "value" | "onChange"> & {
   value: string;
   /** What the AI read; undefined when a person added the item. */
   ai?: string;
+  /** Where the AI's value is written; see SourceButton. */
+  source?: Span | null;
+  /** Tells same-named fields apart for screen readers. */
+  place?: string;
   onValue: (value: string) => void;
   /** Must be filled in before confirming. */
   needed?: boolean;
   multiline?: boolean;
 };
 
-function ReviewField({ label, value, ai, onValue, needed, multiline, ...input }: ReviewFieldProps) {
+function ReviewField({ label, value, ai, source, place, onValue, needed, multiline, ...input }: ReviewFieldProps) {
   const id = useId();
   const empty = !value.trim();
   const edited = ai !== undefined && !sameText(ai, value);
@@ -376,9 +385,12 @@ function ReviewField({ label, value, ai, onValue, needed, multiline, ...input }:
   };
   return (
     <div className="grid min-w-0 content-start gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
-        {label}
-      </label>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+        <label htmlFor={id} className="text-sm font-medium">
+          {label}
+        </label>
+        <SourceButton label={place ? `${label}, ${place},` : label} span={source} quiet={label === "Unit"} />
+      </div>
       {multiline ? (
         <Textarea {...shared} rows={Math.min(8, value.split("\n").length + 1)} onChange={(e) => onValue(e.target.value)} />
       ) : (

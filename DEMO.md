@@ -44,10 +44,11 @@ Wait about two minutes after importing: products are embedded for AI search in t
 
 ## 3. Review and confirm (30 s)
 
-1. Change one value, for example the quantity of tape from 60 to 80. The field is marked as edited, with what the AI read shown next to it.
-2. Click **Confirm details**.
+1. Click **Source** next to the delivery date, then next to a quantity. The place it was read from is highlighted in the original text.
+2. Change one value, for example the quantity of tape from 60 to 80. The field is marked as edited, with what the AI read shown next to it.
+3. Click **Confirm details**.
 
-> *Say:* "A person confirms every RFQ. We keep the AI's original reading, so we can measure how often people correct it."
+> *Say:* "You can check each value against the customer's own words. If a value isn't in the text, the screen says so. A person confirms every RFQ. We keep the AI's original reading, so we can measure how often people correct it."
 
 **Optional, asking the customer:** paste a sample with details missing and scroll to **Questions for the customer**. Click **Write a message with AI**, edit the draft, then record it as sent. When the customer replies, record the answer and tick what it settles.
 

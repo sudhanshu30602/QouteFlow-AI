@@ -1118,7 +1118,7 @@ integrated behavior have been checked.
   F06 Product catalogue              Verified                      both         CRUD, search, CSV import; cost hidden from roles without permission (2026-12-31). Left: supplier, stock
   F07 RFQ intake                     In progress                   both         Paste or upload PDF/image; owner, priority and due date set on the RFQ page; no intake channel yet
   F08 RFQ list and details           Done                          both         Search, filters, owner, priority, due date, close/reopen; 8 tests, browser test (2026-12-27); activity on the RFQ with F20
-  F09 AI extraction                  Verified                      backend      Evals: dev 99.5%, holdout 98.8%; documents 99.4–99.7%
+  F09 AI extraction                  Verified                      both         Evals: dev 99.5%, holdout 98.8%; documents 99.4–99.7%; source shown per value, 8 tests, browser test (2026-12-31)
   F10 RFQ review and clarification   Done                          both         Review/confirm; AI-worded questions, sent messages and answers recorded; 6 backend tests, browser test (2026-12-31)
   F11 Product matching               Verified                      both         Holdout 92.3% fully correct, 0 wrong suggestions
   F12 Pricing calculations           Verified                      both         Integer engine, 13 tests; cost, margin and minimum margin with 8 tests, browser test (2026-12-31)

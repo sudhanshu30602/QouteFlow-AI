@@ -135,6 +135,23 @@ export interface RfqHeaderValues {
   notes: string | null;
 }
 
+/** Offsets into the RFQ's sourceText. */
+export interface Span {
+  start: number;
+  end: number;
+}
+
+/** null: the AI gave a value that isn't written in the text this way. Missing: the AI gave no value. */
+export interface RfqEvidence {
+  header: Partial<Record<
+    | "company" | "contactName" | "email" | "phone" | "rfqReference" | "requestedDeliveryDate" | "deliveryLocation" | "currency"
+    | "paymentTerms" | "notes",
+    Span | null
+  >>;
+  /** In the order of `extracted.items`. */
+  items: Partial<Record<"description" | "productCode" | "quantity" | "unit" | "targetPrice", Span | null>>[];
+}
+
 export interface RfqDetail extends RfqHeaderValues, RfqPlan {
   id: string;
   status: RfqStatus;
@@ -146,6 +163,8 @@ export interface RfqDetail extends RfqHeaderValues, RfqPlan {
   items: RfqItem[];
   /** What the AI read, unchanged by later edits. */
   extracted: (RfqHeaderValues & { items: RfqItemValues[] }) | null;
+  /** Where the values in `extracted` are written. */
+  evidence: RfqEvidence | null;
   /** Set while status is "reviewed". */
   reviewedAt: string | null;
   /** The customer record a person linked this RFQ to; `customer` is what the RFQ itself says. */
