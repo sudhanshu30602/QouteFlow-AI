@@ -433,6 +433,7 @@ export interface AiUsage {
   since: string;
   extraction: AiStep;
   transcription: AiStep;
+  clarification: AiStep;
   matching: { runs: number; items: number; degraded: number; latencyP50Ms: number | null; latencyP95Ms: number | null; inputTokens: number; outputTokens: number };
   /** estimatedCostUsd is null unless token prices are configured on the backend. */
   tokens: { input: number; output: number; estimatedCostUsd: number | null };
@@ -538,6 +539,7 @@ export interface Timeline {
 
 export type ActivityAction =
   | "rfq.created" | "rfq.extracted" | "rfq.extraction_failed" | "rfq.updated" | "rfq.confirmed" | "rfq.planned" | "rfq.customer_changed" | "rfq.closed" | "rfq.reopened"
+  | "clarification.sent" | "clarification.answered"
   | "match.suggested" | "match.decided"
   | "quote.created" | "quote.draft_saved" | "quote.submitted" | "quote.approved" | "quote.rejected" | "quote.changes_requested" | "quote.reopened" | "quote.issued" | "quote.version_created"
   | "email.sent" | "email.demo" | "email.failed"
@@ -627,4 +629,23 @@ export interface Dashboard {
   /** Latest versions, on open RFQs. */
   quotes: { status: QuoteStatus; count: number; amounts: CurrencyAmount[] }[];
   results: { since: string; won: number; lost: number; other: number; wonAmounts: CurrencyAmount[] };
+}
+
+/** A message with questions that a person recorded as sent to the customer. */
+export interface Clarification {
+  id: string;
+  /** As they stood on the RFQ. */
+  questions: string[];
+  subject: string;
+  message: string;
+  sentAt: string;
+  sentBy: string | null;
+  answer: { text: string; resolved: string[]; at: string; by: string | null } | null;
+}
+
+export interface ClarificationDraft {
+  subject: string;
+  message: string;
+  /** original: the AI wasn't available. mixed: it worded only some questions. */
+  wording: "ai" | "mixed" | "original";
 }

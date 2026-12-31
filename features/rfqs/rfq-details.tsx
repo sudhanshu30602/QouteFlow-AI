@@ -4,6 +4,7 @@ import { Loading } from "@/components/ui/skeleton";
 import { ProductMatching } from "@/features/matching/product-matching";
 import { RfqHistory } from "@/features/activity/rfq-history";
 import { RfqFollowUps, RfqTimeline } from "@/features/followups/rfq-timeline";
+import { RfqClarifications } from "@/features/clarifications/rfq-clarifications";
 import { RfqCustomer } from "@/features/customers/rfq-customer";
 import { RfqQuote } from "@/features/quotes/rfq-quote";
 import type { RfqDetail, RfqItemValues } from "@/lib/api/types";
@@ -101,6 +102,14 @@ export function RfqDetails({ rfq }: { rfq: RfqDetail }) {
         )
       )}
 
+      {(rfq.status === "extracted" || rfq.status === "reviewed") && (
+        <Section title="Questions for the customer">
+          <Suspense fallback={<Loading label="Loading questions" />}>
+            <RfqClarifications rfq={rfq} />
+          </Suspense>
+        </Section>
+      )}
+
       <Section title="Timeline">
         <Suspense fallback={<Loading label="Loading timeline" />}>
           <RfqTimeline rfqId={rfq.id} />
@@ -124,16 +133,6 @@ function ConfirmedValues({ rfq }: { rfq: RfqDetail }) {
   const day = (value: string | null) => value && formatDate(value);
   return (
     <div className="grid grid-cols-1 gap-8">
-      {rfq.missingInfo.length > 0 && (
-        <Section title="Still to ask the customer">
-          <ul className="list-disc space-y-1 pl-5 text-sm">
-            {rfq.missingInfo.map((question, i) => (
-              <li key={i}>{question}</li>
-            ))}
-          </ul>
-        </Section>
-      )}
-
       <Section title={`Items (${rfq.items.length})`}>
         <ItemsTable rfq={rfq} />
         {removed.length > 0 && (

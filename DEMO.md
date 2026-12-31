@@ -29,6 +29,10 @@ Wait about two minutes after importing: products are embedded for AI search in t
 
 > *Say:* "A person confirms every RFQ. We keep the AI's original reading, so we can measure how often people correct it."
 
+**Optional, asking the customer:** paste a sample with details missing and scroll to **Questions for the customer**. Click **Write a message with AI**, edit the draft, then record it as sent. When the customer replies, record the answer and tick what it settles.
+
+> *Say:* "The AI only words the questions. It can't add a price or a promise, and nothing goes out until a person sends it."
+
 ## 4. Match products (45 s)
 
 1. Click **Find products**. Expected: **BV-200-SS** (exact code in the email), **SWG-200-150** (gasket) and **PTFE-12** (tape).
@@ -45,7 +49,7 @@ Wait about two minutes after importing: products are embedded for AI search in t
 
 > *Say:* "The totals come from the server, using integer arithmetic with per-line rounding. The AI never touches a price or a total, and the rounding rules are saved with every version."
 
-**Optional:** sign in as a member (not the owner) and try a 25% discount. The server refuses anything above the 10% limit.
+**Optional:** try a 25% discount. It is above the 10% limit, so the quote needs approval before it can be issued.
 
 ## 6. Issue, PDF and versions (45 s)
 
@@ -69,4 +73,4 @@ Paste sample **3. Text that tries to trick the AI** (Orchard Packaging). The ema
 | How do you know it works? | Hand-labelled eval sets for extraction and matching, with holdout sets that were labelled before any run and never tuned on. Results are in README section 5. |
 | What if Gemini is down? | Extraction fails visibly and the RFQ can be retried. Matching falls back to plain search results. |
 | Can a customer's email change prices? | No. Prices come from the catalogue or a person, totals from code, and injected instructions are flagged. |
-| What is missing? | Approvals (F14), sending by email (F16), PDF/OCR intake, browser tests in CI, a hosted demo. |
+| What is missing? | Sales reports, RFQs arriving straight from an inbox, a real send through the email service (demo mode only so far), browser tests in CI, a hosted demo. |

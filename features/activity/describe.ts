@@ -16,6 +16,8 @@ const ACTIONS: Record<ActivityAction, string> = {
   "rfq.customer_changed": "Changed the linked customer",
   "rfq.closed": "Closed the RFQ",
   "rfq.reopened": "Reopened the RFQ",
+  "clarification.sent": "Recorded questions sent to the customer",
+  "clarification.answered": "Recorded the customer's answer",
   "match.suggested": "Ran product matching",
   "match.decided": "Chose a product",
   "quote.created": "Created the quote",
@@ -117,6 +119,8 @@ export function facts({ action, details: d }: ActivityEvent): string[] {
   }
   if (action === "rfq.closed") return [lookup(OUTCOMES, d.outcome)];
   if (action === "rfq.reopened") return [`Was: ${lookup(OUTCOMES, d.outcome).toLowerCase()}`];
+  if (action === "clarification.sent") return [count(d.questions, "question")];
+  if (action === "clarification.answered") return [`${d.resolved} of ${count(d.questions, "question")} settled`];
   if (action === "match.decided") return [`Item ${d.item}`, d.sku === null ? "Nothing in the catalogue fits" : String(d.sku)];
   if (action.startsWith("quote.")) {
     const currency = String(d.currency);
