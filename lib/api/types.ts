@@ -6,7 +6,7 @@ export type Role = "owner" | "admin" | "sales_manager" | "sales_rep" | "procurem
 
 export type Permission =
   | "manageTeam" | "manageSettings" | "editRfqs" | "assignRfqs" | "editCustomers" | "editCatalogue" | "matchProducts" | "editQuotes"
-  | "approveQuotes" | "viewActivity";
+  | "approveQuotes" | "viewCosts" | "viewActivity";
 
 export interface Membership {
   role: Role;
@@ -188,6 +188,8 @@ export interface ProductInput {
   unit: string;
   /** null = not known. Show it as missing, never as 0. */
   price: number | null;
+  /** What one unit costs us, in the same currency. Missing if your role can't see costs; left out when saving, it stays as it is. */
+  cost?: number | null;
   currency: string | null;
   leadTimeDays: number | null;
   active: boolean;
@@ -231,6 +233,8 @@ export interface Settings {
   defaultTaxRate: number;
   /** Line discounts above this % need approval. */
   maxDiscountPercent: number;
+  /** Lines with a margin below this % need approval; null = not checked. Missing if your role can't see costs. */
+  minMarginPercent?: number | null;
   quoteValidityDays: number;
   /** Quotes with a grand total at or above this need approval; null = no value limit. */
   approvalThreshold: number | null;
@@ -277,6 +281,14 @@ export interface QuoteLineInput {
 
 export interface QuoteLine extends QuoteLineInput, LineAmounts {
   id: string;
+}
+
+/** Our costs and margins on a quote version, for roles with viewCosts. */
+export interface QuoteCosts {
+  /** In line order; null while the price or the cost isn't known. */
+  lines: ({ unitCost: number; cost: number; margin: number; marginPercent: number | null; belowMinimum: boolean } | null)[];
+  totals: { net: number; cost: number; margin: number; marginPercent: number | null; linesWithoutMargin: number };
+  minMarginPercent: number | null;
 }
 
 export interface ChargeInput {
@@ -416,6 +428,8 @@ export interface PricePreview {
   totals: Totals;
   /** Why these values would need approval; empty = they wouldn't. */
   approvalReasons: string[];
+  /** null if your role can't see costs. */
+  costs: QuoteCosts | null;
 }
 
 export interface AiStep {

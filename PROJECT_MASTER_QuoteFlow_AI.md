@@ -1115,13 +1115,13 @@ integrated behavior have been checked.
   F03 Users and roles                Verified                      both         7 roles, invitations, access off; 4 tests, browser test (3 people)
   F04 Dashboard                      Done                          both         Counts, own work, quote values, 30-day results, recent activity; definitions in backend src/dashboard/schemas.ts; 5 backend tests, browser test (2026-12-31)
   F05 Customers                      Verified                      both         CRUD, archive, duplicate rule, RFQ link, history; 11 tests, browser test (2026-12-22)
-  F06 Product catalogue              Verified                      both         CRUD, search, CSV import; tests, browser test
+  F06 Product catalogue              Verified                      both         CRUD, search, CSV import; cost hidden from roles without permission (2026-12-31). Left: supplier, stock
   F07 RFQ intake                     In progress                   both         Paste or upload PDF/image; owner, priority and due date set on the RFQ page; no intake channel yet
   F08 RFQ list and details           Done                          both         Search, filters, owner, priority, due date, close/reopen; 8 tests, browser test (2026-12-27); activity on the RFQ with F20
   F09 AI extraction                  Verified                      backend      Evals: dev 99.5%, holdout 98.8%; documents 99.4–99.7%
   F10 RFQ review and clarification   Done                          both         Review/confirm; AI-worded questions, sent messages and answers recorded; 6 backend tests, browser test (2026-12-31)
   F11 Product matching               Verified                      both         Holdout 92.3% fully correct, 0 wrong suggestions
-  F12 Pricing calculations           Verified                      backend      Integer engine, 13 tests
+  F12 Pricing calculations           Verified                      both         Integer engine, 13 tests; cost, margin and minimum margin with 8 tests, browser test (2026-12-31)
   F13 Quotation builder              Verified                      both         Versions, server totals; browser test end to end
   F14 Approval workflow              Verified                      both         Rules, decisions, history; 5 tests, browser test
   F15 Quotation document             Verified                      both         PDF from stored version; preview = download

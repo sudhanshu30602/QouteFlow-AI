@@ -21,6 +21,7 @@ export async function saveProduct(id: string | null, _prev: FormState, form: For
     category: field(form, "category") || null,
     unit: field(form, "unit"),
     price: number(field(form, "price")),
+    ...(form.has("cost") && { cost: number(field(form, "cost")) }),
     currency: field(form, "currency").toUpperCase() || null,
     leadTimeDays: number(field(form, "leadTimeDays")),
     active: form.get("active") === "on",

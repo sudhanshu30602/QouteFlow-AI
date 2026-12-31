@@ -1,10 +1,11 @@
-import type { QuoteDetail } from "@/lib/api/types";
+import type { QuoteCosts, QuoteDetail } from "@/lib/api/types";
 import { formatDate, formatNumber } from "@/features/rfqs/format";
 import { formatMoney } from "./format";
+import { LineMargin, MarginSummary } from "./margins";
 import { TotalsTable } from "./totals-table";
 
 /** Read-only view of a version that can't be edited (issued, or an older version). */
-export function QuoteView({ quote }: { quote: QuoteDetail }) {
+export function QuoteView({ quote, costs }: { quote: QuoteDetail; costs: QuoteCosts | null }) {
   const v = quote.current;
   const digits = v.pricingRules.minorDigits;
   const money = (n: number | null) => formatMoney(n, v.currency, digits);
@@ -45,7 +46,10 @@ export function QuoteView({ quote }: { quote: QuoteDetail }) {
                 <td className="px-3 py-2.5 text-right tabular-nums">{l.unitPrice === null ? "–" : price(l.unitPrice)}</td>
                 <td className="px-3 py-2.5 text-right tabular-nums">{l.discountPercent ? `${l.discountPercent}%` : "–"}</td>
                 <td className="px-3 py-2.5 text-right tabular-nums">{l.taxRate}%</td>
-                <td className="px-3 py-2.5 text-right tabular-nums">{money(l.net)}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums">
+                  {money(l.net)}
+                  <LineMargin costs={costs} index={i} />
+                </td>
               </tr>
             ))}
             {v.charges.map((c, i) => (
@@ -70,7 +74,10 @@ export function QuoteView({ quote }: { quote: QuoteDetail }) {
             </div>
           ))}
         </dl>
-        <TotalsTable totals={v.totals} money={money} hasCharges={v.charges.length > 0} />
+        <div className="grid content-start gap-4">
+          <TotalsTable totals={v.totals} money={money} hasCharges={v.charges.length > 0} />
+          <MarginSummary costs={costs} money={money} />
+        </div>
       </div>
     </div>
   );

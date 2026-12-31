@@ -14,6 +14,7 @@ export function SettingsForm({ settings, canEdit }: { settings: Settings; canEdi
     currency: settings.currency ?? "",
     defaultTaxRate: String(settings.defaultTaxRate),
     maxDiscountPercent: String(settings.maxDiscountPercent),
+    minMarginPercent: settings.minMarginPercent?.toString() ?? "",
     quoteValidityDays: String(settings.quoteValidityDays),
     approvalThreshold: settings.approvalThreshold === null ? "" : String(settings.approvalThreshold),
     legalName: settings.legalName ?? "",
@@ -49,6 +50,11 @@ export function SettingsForm({ settings, canEdit }: { settings: Settings; canEdi
           <Field label="Max discount %" htmlFor="maxDiscountPercent" hint="Bigger line discounts need approval">
             <Input {...bind("maxDiscountPercent")} required {...percent} aria-describedby="maxDiscountPercent-hint" />
           </Field>
+          {settings.minMarginPercent !== undefined && (
+            <Field label="Min margin %" htmlFor="minMarginPercent" hint="Lines below it, or without a known cost, need approval. Blank = not checked">
+              <Input {...bind("minMarginPercent")} {...percent} aria-describedby="minMarginPercent-hint" />
+            </Field>
+          )}
           <Field label="Valid for, days" htmlFor="quoteValidityDays">
             <Input {...bind("quoteValidityDays")} required inputMode="numeric" pattern="\d{1,3}" title="1 to 365 days" />
           </Field>

@@ -83,6 +83,7 @@ const FIELDS: Record<string, string> = {
   leadTimeDays: "Lead time (days)",
   defaultTaxRate: "Default tax rate (%)",
   maxDiscountPercent: "Discount limit (%)",
+  minMarginPercent: "Minimum margin (%)",
   quoteValidityDays: "Quote validity (days)",
 };
 

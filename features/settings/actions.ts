@@ -16,6 +16,9 @@ export async function saveSettings(_prev: SettingsState, form: FormData): Promis
     currency: field(form, "currency").toUpperCase() || null,
     defaultTaxRate: Number(field(form, "defaultTaxRate") || 0),
     maxDiscountPercent: Number(field(form, "maxDiscountPercent") || 0),
+    ...(form.has("minMarginPercent") && {
+      minMarginPercent: field(form, "minMarginPercent") ? Number(field(form, "minMarginPercent")) : null,
+    }),
     quoteValidityDays: Number(field(form, "quoteValidityDays") || 0),
     approvalThreshold: field(form, "approvalThreshold") ? Number(field(form, "approvalThreshold").replace(/,/g, "")) : null,
     legalName: field(form, "legalName") || null,

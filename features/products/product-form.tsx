@@ -18,9 +18,12 @@ export function ProductForm({ product }: { product?: Product }) {
     category: product?.category ?? "",
     unit: product?.unit ?? "pcs",
     price: product?.price?.toString() ?? "",
+    cost: product?.cost?.toString() ?? "",
     currency: product?.currency ?? "",
     leadTimeDays: product?.leadTimeDays?.toString() ?? "",
   });
+  // The backend leaves the cost out for roles that can't see it. Only roles that can may add products.
+  const showCost = !product || product.cost !== undefined;
   const [active, setActive] = useState(product?.active ?? true);
   const bind = (name: keyof typeof values) => ({
     id: name,
@@ -46,17 +49,22 @@ export function ProductForm({ product }: { product?: Product }) {
       <Field label="Description (optional)" htmlFor="description" hint="Standards, grade, finish, pack size.">
         <Textarea {...bind("description")} rows={3} maxLength={2000} aria-describedby="description-hint" />
       </Field>
-      <div className="grid grid-cols-2 gap-5 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-5 sm:grid-cols-3">
         <Field label="Unit" htmlFor="unit">
           <Input {...bind("unit")} required maxLength={50} />
         </Field>
         <Field label="Price (optional)" htmlFor="price">
           <Input {...bind("price")} inputMode="decimal" pattern="\d{1,10}(\.\d{1,4})?" title="A number like 12.5, without commas" />
         </Field>
+        {showCost && (
+          <Field label="Cost (optional)" htmlFor="cost" hint="What you pay per unit. Sales reps and viewers don't see it.">
+            <Input {...bind("cost")} inputMode="decimal" pattern="\d{1,10}(\.\d{1,4})?" title="A number like 12.5, without commas" aria-describedby="cost-hint" />
+          </Field>
+        )}
         <Field label="Currency" htmlFor="currency">
           <Input
             {...bind("currency")}
-            required={Boolean(values.price.trim())}
+            required={Boolean(values.price.trim() || values.cost.trim())}
             maxLength={3}
             pattern="[A-Za-z]{3}"
             title="A 3-letter code such as INR"

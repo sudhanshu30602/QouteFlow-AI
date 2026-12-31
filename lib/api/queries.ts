@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { api } from "./client";
-import type { ActivityEntity, ActivityList, AiUsage, ApprovalQueueItem, Clarification, CustomerDetail, CustomerList, Dashboard, FollowUpList, Me, NotificationKind, NotificationList, Permission, Team, Product, ProductList, QuoteDetail, QuoteEmails, QuoteSummary, RfqDetail, RfqList, RfqListQuery, RfqMatches, Settings, Timeline, UnreadCount } from "./types";
+import type { ActivityEntity, ActivityList, AiUsage, ApprovalQueueItem, Clarification, CustomerDetail, CustomerList, Dashboard, FollowUpList, Me, NotificationKind, NotificationList, Permission, Team, Product, ProductList, QuoteCosts, QuoteDetail, QuoteEmails, QuoteSummary, RfqDetail, RfqList, RfqListQuery, RfqMatches, Settings, Timeline, UnreadCount } from "./types";
 
 /** Deduplicated within one request. */
 export const getMe = cache(() => api<Me>("/v1/me"));
@@ -46,6 +46,9 @@ export const getQuotes = (rfqId?: string) =>
 
 export const getQuote = (id: string, version?: number) =>
   api<QuoteDetail>(`/v1/quotes/${encodeURIComponent(id)}${version ? `?version=${version}` : ""}`);
+
+export const getQuoteCosts = (id: string, version?: number) =>
+  api<QuoteCosts>(`/v1/quotes/${encodeURIComponent(id)}/costs${version ? `?version=${version}` : ""}`);
 
 export const getQuoteEmails = (id: string) => api<QuoteEmails>(`/v1/quotes/${encodeURIComponent(id)}/emails`);
 

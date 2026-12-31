@@ -18,7 +18,7 @@ It creates *Meridian Industrial Supplies* with the 76-product catalogue, 7 custo
 |---|---|
 | AI suggestions waiting for a person | Deccan Cold Storage |
 | Questions sent to a customer | Greenleaf Interiors |
-| A discount that needs approval | **Approvals** → Konkan Fabricators |
+| Cost, margin and a discount that cuts it too low | **Approvals** → Konkan Fabricators |
 | A sent quote with an overdue follow-up | Sahyadri Electricals |
 | Won and lost | **RFQs → Closed** |
 
@@ -28,7 +28,7 @@ Then paste sample 1 live from step 2. The teammates Priya and Arjun are only nam
 
 ## 1. Set up the workspace (30 s, once)
 
-1. Open **Settings**. Enter currency `INR`, default tax `18`, max discount `10`, valid for `30` days, and a legal name such as `Acme Industrial Supplies Pvt Ltd`. Click **Save settings**.
+1. Open **Settings**. Enter currency `INR`, default tax `18`, max discount `10`, min margin `15`, valid for `30` days, and a legal name such as `Acme Industrial Supplies Pvt Ltd`. Click **Save settings**.
 2. Open **Products → Import CSV** and choose `SAMPLE_PRODUCTS.csv` (76 products, with deliberate near-duplicates).
 
 > *Say:* "Each workspace has its own catalogue and pricing rules. Quotes keep the rules they were made with, even if these settings change later."
@@ -65,7 +65,8 @@ Wait about two minutes after importing: products are embedded for AI search in t
 1. Under **Quote**, click **Create quote**. All three lines are priced from the catalogue because currency and unit match. Expected total: **INR 123,050.40** (subtotal 104,280.00 plus 18% tax; with tape at 80 rolls it is INR 123,475.20).
 2. Give the valve line a 5% discount and add a charge `Freight`, `1500`. The totals update as you type.
 3. Type `abc` in a discount field: it is flagged straight away and nothing is sent.
-4. Click **Save draft**.
+4. Point at **Margin** under the totals: it follows every change. Sales reps don't see it, and the customer's PDF never has it. Lines below the minimum margin in **Settings** need approval.
+5. Click **Save draft**.
 
 > *Say:* "The totals come from the server, using integer arithmetic with per-line rounding. The AI never touches a price or a total, and the rounding rules are saved with every version."
 

@@ -4,10 +4,11 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
-import type { ChargeInput, LineAmounts, PricePreview, QuoteDetail, QuoteLineInput, Totals } from "@/lib/api/types";
+import type { ChargeInput, LineAmounts, PricePreview, QuoteCosts, QuoteDetail, QuoteLineInput, Totals } from "@/lib/api/types";
 import { issueQuote, previewPrices, saveDraft, submitForApproval, type ActionError } from "./actions";
 import { ApprovalHistory } from "./approval-panel";
 import { formatMoney } from "./format";
+import { LineMargin, MarginSummary } from "./margins";
 import { TotalsTable } from "./totals-table";
 
 type LineRow = Omit<QuoteLineInput, "quantity" | "unitPrice" | "discountPercent" | "taxRate"> & {
@@ -66,7 +67,12 @@ function toInput(lines: LineRow[], charges: ChargeRow[]) {
   return { input: { lines: outLines, charges: outCharges }, problems };
 }
 
-export function QuoteBuilder({ quote, defaultTaxRate }: { quote: QuoteDetail; defaultTaxRate: number }) {
+export function QuoteBuilder({ quote, costs, defaultTaxRate }: {
+  quote: QuoteDetail;
+  /** null for roles that can't see costs. */
+  costs: QuoteCosts | null;
+  defaultTaxRate: number;
+}) {
   const v = quote.current;
   const digits = v.pricingRules.minorDigits;
   const money = (n: number | null) => formatMoney(n, v.currency, digits);
@@ -101,11 +107,13 @@ export function QuoteBuilder({ quote, defaultTaxRate }: { quote: QuoteDetail; de
     totals: Totals;
     charges: PricePreview["charges"];
     approvalReasons: string[];
+    costs: QuoteCosts | null;
   }>({
     lines: v.lines,
     charges: v.charges,
     totals: v.totals,
     approvalReasons: v.approval.reasons,
+    costs,
   });
   const [previewError, setPreviewError] = useState<string>();
   const [result, setResult] = useState<ActionError>();
@@ -235,6 +243,7 @@ export function QuoteBuilder({ quote, defaultTaxRate }: { quote: QuoteDetail; de
                     </td>
                     <td className="px-3 py-2.5 text-right tabular-nums">
                       {amounts?.net == null ? <span className="text-amber-700">not priced</span> : money(amounts.net)}
+                      {amounts?.net != null && <LineMargin costs={preview.costs} index={i} />}
                     </td>
                     <td className="px-1 py-1.5">
                       <Button
@@ -333,6 +342,7 @@ export function QuoteBuilder({ quote, defaultTaxRate }: { quote: QuoteDetail; de
         <aside className="grid content-start gap-4 lg:sticky lg:top-6 lg:self-start">
           <h2 className="text-base font-semibold">Totals</h2>
           <TotalsTable totals={preview.totals} money={money} hasCharges={charges.length > 0} />
+          <MarginSummary costs={preview.costs} money={money} />
           <p className="text-xs text-muted-foreground">
             Calculated by the server: {v.pricingRules.rounding} rounding to {digits} decimals.
             {unpriced > 0 && ` ${unpriced} unpriced line(s) are left out.`}

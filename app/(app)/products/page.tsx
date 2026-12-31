@@ -7,7 +7,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatPrice } from "@/features/products/format";
+import { formatCost, formatPrice } from "@/features/products/format";
 import { attempt } from "@/lib/api/client";
 import { getProducts } from "@/lib/api/queries";
 
@@ -46,6 +46,9 @@ async function Catalogue({ searchParams }: Search) {
   const updated = one(params.updated);
   const { data, error } = await attempt(getProducts({ q, after: one(params.after) }));
 
+  // The backend leaves costs out for roles that can't see them.
+  const showCost = data?.items.some((p) => p.cost !== undefined) ?? false;
+
   return (
     <div className="grid gap-4">
       {added && updated && /^\d+$/.test(added + updated) && (
@@ -77,6 +80,7 @@ async function Catalogue({ searchParams }: Search) {
                 <th scope="col" className="px-4 py-2 font-medium">Product</th>
                 <th scope="col" className="px-4 py-2 font-medium">Unit</th>
                 <th scope="col" className="px-4 py-2 text-right font-medium">Price</th>
+                {showCost && <th scope="col" className="px-4 py-2 text-right font-medium">Cost</th>}
                 <th scope="col" className="px-4 py-2 text-right font-medium">Lead time</th>
               </tr>
             </thead>
@@ -97,6 +101,7 @@ async function Catalogue({ searchParams }: Search) {
                   </td>
                   <td className="px-4 py-3">{p.unit}</td>
                   <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">{formatPrice(p) ?? <Missing />}</td>
+                  {showCost && <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">{formatCost(p) ?? <Missing />}</td>}
                   <td className="px-4 py-3 text-right whitespace-nowrap">
                     {p.leadTimeDays === null ? <Missing /> : `${p.leadTimeDays} ${p.leadTimeDays === 1 ? "day" : "days"}`}
                   </td>

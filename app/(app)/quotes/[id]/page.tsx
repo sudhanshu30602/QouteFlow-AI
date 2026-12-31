@@ -15,7 +15,7 @@ import { QuoteView } from "@/features/quotes/quote-view";
 import { formatDateTime } from "@/features/rfqs/format";
 import { OUTCOMES } from "@/features/rfqs/pipeline-info";
 import { attempt } from "@/lib/api/client";
-import { getMe, getQuote, getRfq, getSettings } from "@/lib/api/queries";
+import { getMe, getQuote, getQuoteCosts, getRfq, getSettings } from "@/lib/api/queries";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Quote" };
@@ -54,6 +54,8 @@ async function Quote({ params, searchParams }: Pick<PageProps<"/quotes/[id]">, "
   const isLatest = v.version === latest.version;
   const can = new Set(me?.membership?.permissions ?? []);
   const canEdit = can.has("editQuotes") && !outcome;
+  // Shown to roles that may see costs; the backend refuses everyone else.
+  const costs = can.has("viewCosts") ? await attempt(getQuoteCosts(id, v.version)) : null;
   const editable = isLatest && v.status === "draft" && canEdit;
 
   return (
@@ -115,8 +117,9 @@ async function Quote({ params, searchParams }: Pick<PageProps<"/quotes/[id]">, "
         </Notice>
       )}
 
+      {costs?.error && <Notice tone="warning">The margin couldn&apos;t be loaded: {costs.error.message}</Notice>}
       {editable ? (
-        <QuoteBuilder key={v.updatedAt} quote={quote} defaultTaxRate={settings.data?.defaultTaxRate ?? 0} />
+        <QuoteBuilder key={v.updatedAt} quote={quote} costs={costs?.data ?? null} defaultTaxRate={settings.data?.defaultTaxRate ?? 0} />
       ) : (
         <>
           {isLatest && !outcome && (v.status === "pending_approval" || v.status === "approved") && (
@@ -129,7 +132,7 @@ async function Quote({ params, searchParams }: Pick<PageProps<"/quotes/[id]">, "
               isOwner={me?.membership?.role === "owner"}
             />
           )}
-          <QuoteView quote={quote} />
+          <QuoteView quote={quote} costs={costs?.data ?? null} />
           <Suspense fallback={<Loading label="Loading emails" />}>
             <QuoteSending quoteId={quote.id} canSend={isLatest && v.status === "issued" && canEdit} />
           </Suspense>
