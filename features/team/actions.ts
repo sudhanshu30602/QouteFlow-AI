@@ -35,5 +35,5 @@ export async function acceptInvitation(id: string): Promise<{ error: string } | 
   );
   // ALREADY_MEMBER: a second tab or double click got there first.
   if (error && error.code !== "ALREADY_MEMBER") return { error: error.message };
-  redirect("/rfqs");
+  redirect("/dashboard");
 }

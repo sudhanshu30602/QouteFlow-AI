@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Notice } from "@/components/ui/notice";
 import { Loading } from "@/components/ui/skeleton";
-import { formatMoney } from "@/features/quotes/format";
+import { currencyDigits, formatMoney } from "@/features/quotes/format";
 import { QuoteStatusBadge } from "@/features/quotes/status-badge";
 import { formatDateTime } from "@/features/rfqs/format";
 import { attempt } from "@/lib/api/client";
@@ -21,9 +21,6 @@ export default function QuotesPage() {
     </>
   );
 }
-
-const digits = (currency: string) =>
-  new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
 
 async function QuoteTable() {
   const { data, error } = await attempt(getQuotes());
@@ -61,7 +58,7 @@ async function QuoteTable() {
               <td className="px-4 py-2.5">
                 <QuoteStatusBadge status={q.status} />
               </td>
-              <td className="px-4 py-2.5 text-right tabular-nums">{formatMoney(q.grandTotal, q.currency, digits(q.currency))}</td>
+              <td className="px-4 py-2.5 text-right tabular-nums">{formatMoney(q.grandTotal, q.currency, currencyDigits(q.currency))}</td>
               <td className="px-4 py-2.5 text-muted-foreground">{formatDateTime(q.updatedAt)}</td>
             </tr>
           ))}
