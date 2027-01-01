@@ -17,10 +17,10 @@ export async function extractRfq(_prev: { error?: string }, form: FormData): Pro
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
-/** Creates an RFQ from a PDF or image. The backend checks the real file type. */
+/** Creates an RFQ from a PDF, Excel file or image. The backend checks the real file type. */
 export async function uploadRfq(_prev: { error?: string }, form: FormData): Promise<{ error?: string }> {
   const file = form.get("file");
-  if (!(file instanceof File) || !file.size) return { error: "Choose a PDF or photo first." };
+  if (!(file instanceof File) || !file.size) return { error: "Choose a file first." };
   if (file.size > MAX_FILE_BYTES) return { error: "The file is larger than 5 MB. Try a smaller scan or a PDF." };
   const data = Buffer.from(await file.arrayBuffer()).toString("base64");
   const { data: rfq, error } = await attempt(

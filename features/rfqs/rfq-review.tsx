@@ -14,6 +14,7 @@ export function RfqReview({ rfq, children }: { rfq: RfqDetail; children: ReactNo
   const closed = rfq.outcome !== null;
   const editing = !closed && (rfq.status === "extracted" || reopened);
   const doc = rfq.source.document;
+  const isSheet = doc !== null && /spreadsheet|excel/.test(doc.mimeType);
 
   return (
     <EvidenceProvider>
@@ -57,11 +58,11 @@ export function RfqReview({ rfq, children }: { rfq: RfqDetail; children: ReactNo
           <h2 className="mb-1 text-base font-semibold">{doc ? "Text read from the document" : "Original text"}</h2>
           {doc ? (
             <p className="mb-3 text-xs text-muted-foreground">
-              Written out by AI from{" "}
+              {isSheet ? "Read from the cells of" : "Written out by AI from"}{" "}
               <a href={`/rfqs/${rfq.id}/document`} target="_blank" rel="noopener" className="font-medium underline">
                 {doc.fileName}
               </a>
-              . Check it against the file.
+              . {isSheet ? "Dates are written out in full; pictures and cell comments aren't included." : "Check it against the file."}
             </p>
           ) : (
             <div className="mb-2" />

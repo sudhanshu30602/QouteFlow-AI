@@ -17,13 +17,13 @@ export function UploadForm() {
   return (
     <form action={action} className="grid gap-4">
       {state.error && <Notice tone="error">{state.error}</Notice>}
-      <Field label="PDF or photo" htmlFor="file" hint="PDF, PNG, JPEG or WebP up to 5 MB. A phone photo of a printed RFQ works too.">
+      <Field label="PDF, Excel file or photo" htmlFor="file" hint="PDF, Excel (.xlsx, .xls), PNG, JPEG or WebP up to 5 MB. A phone photo of a printed RFQ works too.">
         <Input
           id="file"
           name="file"
           type="file"
           required
-          accept="application/pdf,image/png,image/jpeg,image/webp,.pdf,.png,.jpg,.jpeg,.webp"
+          accept=".pdf,.xlsx,.xls,.xlsm,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp"
           className="h-auto py-2 file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1 file:text-sm"
           aria-describedby="file-hint"
           aria-invalid={tooBig || undefined}
@@ -37,11 +37,11 @@ export function UploadForm() {
           {pending ? "Reading…" : "Read document"}
         </Button>
         <p role="status" className="text-sm text-muted-foreground">
-          {pending && "Reading the document, then extracting the details. This takes about 5–10 seconds."}
+          {pending && "Reading the document, then extracting the details. This takes about 5–10 seconds, up to a minute for lists with hundreds of items."}
         </p>
       </div>
       <p className="text-xs text-muted-foreground">
-        The AI first writes the document out as text, then extracts the details from that text. You can check both on the next screen.
+        The file is first turned into text (by AI for PDFs and photos, cell by cell for Excel), then the AI extracts the details from that text. You can check both on the next screen.
       </p>
     </form>
   );

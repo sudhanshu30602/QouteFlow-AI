@@ -18,7 +18,7 @@ B2B sellers (industrial parts, valves, fasteners and similar) receive RFQs as fr
 
 ## 2. What the app does
 
-1. **Paste an RFQ or upload a PDF or photo.** For files, the AI first writes the document out as text, shown next to the original. The AI then extracts the customer, reference, delivery date and location, currency, payment terms and every line item (description, code, quantity, unit, specs, target price). It also lists the questions to ask the customer.
+1. **Paste an RFQ or upload a PDF, Excel file or photo.** Excel cells are read by code; for PDFs and photos the AI first writes the document out as text, shown next to the original. The AI then extracts the customer, reference, delivery date and location, currency, payment terms and every line item (description, code, quantity, unit, specs, target price). It also lists the questions to ask the customer.
 2. **Review.** A person corrects and confirms the fields. The screen marks every value a person changed from what the AI read, and keeps the AI's original reading.
 3. **Match products.** For each item the system suggests catalogue products: an exact SKU, one product that fits, several that fit (left for the person to choose), or nothing. The person accepts, picks another product, or marks "nothing fits".
 4. **Build the quote.** Lines come from the chosen products. Catalogue prices are filled in only when currency and unit match; everything else is left for the person to price. Discounts, tax per line, extra charges (freight and so on) and terms can all be edited. Totals update as you type and are calculated on the server.
@@ -122,7 +122,7 @@ The number that matters most is *wrong suggestions*: a missed match costs the us
 
 ## 6. Tests
 
-- **Backend:** 191 tests on an in-memory Postgres (PGlite with pgvector) with a fake AI, so they need no network. They cover the API, tenant isolation, review rules, matching, pricing (rounding, currency decimals, invalid values), quote versions, PDF output, document upload, the AI usage numbers, role checks, invitations, turning access off, and the approval flow.
+- **Backend:** 213 tests on an in-memory Postgres (PGlite with pgvector) with a fake AI, so they need no network. They cover the API, tenant isolation, review rules, matching, pricing (rounding, currency decimals, invalid values), quote versions, PDF output, document upload, the AI usage numbers, role checks, invitations, turning access off, and the approval flow.
 - **Web app:** type check, lint and production build. The full flow (sign up → workspace → catalogue → RFQ → review → match → quote → issue → PDF → new version), and a three-person approval flow (owner invites a sales rep and an approver; the rep asks for approval, the approver approves, the rep issues, the owner turns the approver's access off), were run in Chrome against a local stack with fake sign-in and fake AI. These browser checks are not in the repository yet.
 
 ## 7. Run it locally
@@ -146,7 +146,7 @@ Then follow **[DEMO.md](DEMO.md)**: a 5-minute walkthrough using the sample RFQs
 
 ## 9. Status and next steps
 
-Built: text and document intake, extraction, review, catalogue, matching, pricing, quote builder, versions, PDF, AI usage monitoring, roles and team invitations, approval workflow, customers, RFQ pipeline, sending quotes by email, follow-ups, activity history, notifications, dashboard, questions for customers.
+Built: text, document and Excel intake, extraction, review, catalogue, matching, pricing, quote builder, versions, PDF, AI usage monitoring, roles and team invitations, approval workflow, customers, RFQ pipeline, sending quotes by email, follow-ups, activity history, notifications, dashboard, questions for customers.
 Next, from the product spec: sales reports (F19), a v4 prompt checked on a new holdout set, evals on real-world documents, browser tests in CI, and a hosted demo.
 
 Progress log and decisions: [PROGRESS.md](PROGRESS.md) · Product spec: [PROJECT_MASTER_QuoteFlow_AI.md](PROJECT_MASTER_QuoteFlow_AI.md)

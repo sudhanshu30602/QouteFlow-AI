@@ -18,6 +18,9 @@ import { RfqPipeline } from "./rfq-pipeline";
 import { RfqReview } from "./rfq-review";
 import { StatusBadge } from "./status-badge";
 
+/** About 300 items, from where an extraction can run out of time. Same as in the backend. */
+const LONG_TEXT = 18_000;
+
 export function RfqDetails({ rfq }: { rfq: RfqDetail }) {
   return (
     <div className="grid grid-cols-1 gap-8">
@@ -84,7 +87,11 @@ export function RfqDetails({ rfq }: { rfq: RfqDetail }) {
         ) : (
           <section className="grid gap-4">
             <Notice tone="error" title="The details couldn't be extracted">
-              The original text is saved.{!rfq.outcome && " Trying again creates a new RFQ from it."}
+              The original text is saved.
+              {!rfq.outcome &&
+                (rfq.sourceText.length > LONG_TEXT
+                  ? " It is very long, so the AI may have run out of time. Split it into parts of up to 300 items and add each one."
+                  : " Trying again creates a new RFQ from it.")}
             </Notice>
             {rfq.outcome ? (
               <pre className="rounded-lg border bg-muted/30 px-4 py-3 font-sans text-sm leading-relaxed wrap-break-word whitespace-pre-wrap">

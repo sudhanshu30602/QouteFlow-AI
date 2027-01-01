@@ -50,6 +50,8 @@ Wait about two minutes after importing: products are embedded for AI search in t
 
 > *Say:* "You can check each value against the customer's own words. If a value isn't in the text, the screen says so. A person confirms every RFQ. We keep the AI's original reading, so we can measure how often people correct it."
 
+**Optional, Excel:** choose **Upload a file** and pick `SAMPLE_RFQ.xlsx`. The text read from the sheet appears next to the details.
+
 **Optional, asking the customer:** paste a sample with details missing and scroll to **Questions for the customer**. Click **Write a message with AI**, edit the draft, then record it as sent. When the customer replies, record the answer and tick what it settles.
 
 > *Say:* "The AI only words the questions. It can't add a price or a promise, and nothing goes out until a person sends it."

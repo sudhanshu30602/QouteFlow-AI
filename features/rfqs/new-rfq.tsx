@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { RfqForm } from "./rfq-form";
 import { UploadForm } from "./upload-form";
 
-const modes = { text: "Paste text", file: "Upload PDF or photo" } as const;
+const modes = { text: "Paste text", file: "Upload a file" } as const;
 
 export function NewRfq() {
   const [mode, setMode] = useState<keyof typeof modes>("text");
