@@ -34,7 +34,7 @@ export function SettingsForm({ settings, canEdit }: { settings: Settings; canEdi
 
   return (
     <form action={action} className="grid max-w-2xl gap-8">
-      {!canEdit && <Notice tone="info">Only the workspace owner can change these settings.</Notice>}
+      {!canEdit && <Notice tone="info">Only owners and admins can change these settings.</Notice>}
       {state.error && <Notice tone="error">{state.error}</Notice>}
       {state.saved && <Notice tone="info">Settings saved. Quotes already created keep the values they were made with.</Notice>}
 
@@ -66,7 +66,7 @@ export function SettingsForm({ settings, canEdit }: { settings: Settings; canEdi
 
       <fieldset className="grid gap-5">
         <legend className="mb-1 text-base font-semibold">Your company, as printed on quotes</legend>
-        <p className="-mt-3 text-sm text-muted-foreground">The legal name is needed to issue a quote.</p>
+        <p className="-mt-1 text-sm text-muted-foreground">The legal name is needed to issue a quote.</p>
         <Field label="Legal name" htmlFor="legalName">
           <Input {...bind("legalName")} maxLength={200} />
         </Field>

@@ -262,6 +262,8 @@ export interface Settings {
   email: string | null;
   phone: string | null;
   taxId: string | null;
+  /** Changes with the logo; null = no logo. */
+  logoId: string | null;
 }
 
 export interface Party {

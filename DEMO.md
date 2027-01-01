@@ -76,7 +76,7 @@ Wait about two minutes after importing: products are embedded for AI search in t
 ## 6. Issue, PDF and versions (45 s)
 
 1. Click **Issue quote**. It is now frozen: the status changes to *Issued* and editing is gone.
-2. Scroll to **Document**: the PDF preview is the same file as **Download PDF**.
+2. Scroll to **Document**: the PDF preview is the same file as **Download PDF**, with your logo from **Settings**.
 3. Click **Make changes in a new version**, change a price and save. Switch between **v1** and **v2**: v1 is unchanged.
 
 > *Say:* "A sent quote never changes. Corrections become a new version, so there is always a record of what the customer received."
